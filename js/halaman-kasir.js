@@ -167,7 +167,53 @@ function kartuPesananKasir(o) {
 function modalBayar(o, bayarInfo) {
   var metode = 'TUNAI',
       uang = 0,
-      total = o.total;
+      total = o.total,
+      gratisItemId = null,
+      sudahAdaGratis = o.items.some(function (i) { return i.gratis; });
+
+  /** Ringkasan item + total, digambar ulang saat voucher dipakai. */
+  function ringkasanHtml() {
+    return o.items.map(function (i) {
+      var jadiGratis = i.id === gratisItemId;
+      return '<div class="ringkas-baris"><span>' +
+          (jadiGratis && i.jumlah > 1 ? (i.jumlah - 1) + '× ' + esc(i.nama) +
+            '<br><span class="lencana l-promo">1× GRATIS</span>'
+            : i.jumlah + '× ' + esc(i.nama) +
+              (jadiGratis || i.gratis ? ' <span class="lencana l-promo">GRATIS</span>' : '')) +
+        '</span><span class="num">' +
+          (i.gratis ? 'Rp 0'
+            : (jadiGratis ? (i.jumlah > 1 ? rp(i.subtotal - i.harga) : 'Rp 0')
+                          : rp(i.subtotal))) +
+        '</span></div>';
+    }).join('') +
+      '<div class="ringkas-total"><span>Total</span>' +
+      '<span class="num" id="mb-total">' + rp(total) + '</span></div>';
+  }
+
+  /** Blok voucher: pemberitahuan, lalu daftar item yang bisa digratiskan. */
+  function voucherHtml(mode) {
+    if (sudahAdaGratis || !(o.voucher_pelanggan > 0) || !o.no_hp) return '';
+
+    if (gratisItemId) {
+      return '<div class="promo-sorot mb16">' + ikon('gift', 20) +
+        '<div class="tx">Voucher dipakai — 1 gelas gratis</div>' +
+        '<button class="btn btn-kecil btn-kedua" data-aksi-v="batal">Batal</button></div>';
+    }
+    if (mode === 'pilih') {
+      return '<div class="kartu kartu-pad mb16" style="border-color:var(--caramel)">' +
+        '<div class="tebal mb8">Gelas mana yang digratiskan?</div>' +
+        o.items.filter(function (i) { return !i.gratis; }).map(function (i) {
+          return '<div class="radio-kartu" data-aksi-v="pilih" data-item="' + esc(i.id) + '">' +
+            '<div class="radio-bulat"></div><div style="flex:1">' +
+            '<div class="radio-judul">' + esc(i.nama) + '</div>' +
+            '<div class="radio-ket">' + rp(i.harga) + ' · dipesan ' + i.jumlah + '</div></div></div>';
+        }).join('') +
+        '<button class="btn btn-hantu btn-kecil btn-penuh" data-aksi-v="tutup">Batal</button></div>';
+    }
+    return '<div class="promo-sorot mb16">' + ikon('gift', 20) +
+      '<div class="tx">Pelanggan punya ' + o.voucher_pelanggan + ' gelas gratis</div>' +
+      '<button class="btn btn-kecil btn-utama" data-aksi-v="buka">Gunakan</button></div>';
+  }
 
   function panelUang() {
     if (metode !== 'TUNAI') {
@@ -227,13 +273,8 @@ function modalBayar(o, bayarInfo) {
 
   Modal.buka({
     judul: 'Pembayaran — ' + o.no_pesanan,
-    isi: '<div class="ringkas-kotak mb16">' +
-        o.items.map(function (i) {
-          return '<div class="ringkas-baris"><span>' + i.jumlah + '× ' + esc(i.nama) + '</span>' +
-            '<span class="num">' + (i.gratis ? 'Rp 0' : rp(i.subtotal)) + '</span></div>';
-        }).join('') +
-        '<div class="ringkas-total"><span>Total</span><span class="num">' + rp(total) + '</span></div>' +
-      '</div>' +
+    isi: '<div id="mb-voucher">' + voucherHtml() + '</div>' +
+      '<div class="ringkas-kotak mb16" id="mb-ringkas">' + ringkasanHtml() + '</div>' +
       '<label class="label">Cara Pembayaran</label>' +
       '<div class="chip-baris mb16" id="mb-metode">' +
         ['TUNAI', 'TRANSFER', 'QRIS'].map(function (m, i) {
@@ -245,6 +286,14 @@ function modalBayar(o, bayarInfo) {
           '<button class="btn btn-utama btn-besar" id="mb-simpan">Terima &amp; Selesaikan</button>',
 
     setelah: function (lap) {
+      function gambarVoucher(mode) {
+        var el = lap.querySelector('#mb-voucher');
+        if (el) el.innerHTML = voucherHtml(mode);
+      }
+      function gambarRingkas() {
+        var el = lap.querySelector('#mb-ringkas');
+        if (el) el.innerHTML = ringkasanHtml();
+      }
       function gambarPanel() {
         lap.querySelector('#mb-panel').innerHTML = panelUang();
         if (metode === 'TUNAI') hitungKembalian(lap);
@@ -271,7 +320,30 @@ function modalBayar(o, bayarInfo) {
           return;
         }
         var s = e.target.closest('#mb-salin');
-        if (s) salin(bayarInfo.rekening);
+        if (s) { salin(bayarInfo.rekening); return; }
+
+        var v = e.target.closest('[data-aksi-v]');
+        if (!v) return;
+        var aksi = v.getAttribute('data-aksi-v');
+
+        if (aksi === 'buka')  { gambarVoucher('pilih'); return; }
+        if (aksi === 'tutup') { gambarVoucher(); return; }
+
+        if (aksi === 'pilih') {
+          var id = v.getAttribute('data-item'),
+              item = o.items.filter(function (x) { return x.id === id; })[0];
+          if (!item) return;
+          gratisItemId = id;
+          total = Math.max(0, o.total - item.harga);
+          gambarVoucher(); gambarRingkas(); hitungKembalian(lap);
+          toast('1 gelas ' + item.nama + ' digratiskan.', 'wait');
+          return;
+        }
+        if (aksi === 'batal') {
+          gratisItemId = null;
+          total = o.total;
+          gambarVoucher(); gambarRingkas(); hitungKembalian(lap);
+        }
       });
 
       lap.addEventListener('input', function (e) {
@@ -289,18 +361,19 @@ function modalBayar(o, bayarInfo) {
         btn.innerHTML = '<span class="putar" style="width:18px;height:18px;border-width:2px"></span> Menyimpan…';
 
         T('kasir.terima', {
-          pesanan_id: o.id, metode_bayar: metode, uang_diterima: uang
+          pesanan_id: o.id, metode_bayar: metode, uang_diterima: uang,
+          gratis_item_id: gratisItemId || ''
         }, { sesudah: [['kasir.antrean', {}]] })
           .then(function (r) {
             Modal.tutup();
             toast('Pesanan ' + r.no_pesanan + ' selesai' +
               (r.kembalian > 0 ? ' · Kembalian ' + rp(r.kembalian) : ''), 'ok');
+            Router.muatUlang();
             if (r.voucher_baru > 0) {
               setTimeout(function () {
-                toast('Pelanggan dapat ' + r.voucher_baru + ' gelas gratis!', 'wait');
-              }, 600);
+                modalVoucherBaru(o.nama, r.voucher_baru, r.cup);
+              }, 400);
             }
-            Router.muatUlang();
           })
           .catch(function (er) {
             btn.disabled = false;
@@ -594,8 +667,18 @@ Router.daftar('pos', {
         if (hp.length < 9) return toast('Nomor HP tidak valid.', 'bad');
         Q('kasir.cekPelanggan', { no_hp: hp }, { ttl: 5000 }).then(function (p) {
           POS.pelanggan = p; POS.simpan(); gambarKanan();
-          if (p.ditemukan && p.voucher > 0) toast(p.nama + ' punya ' + p.voucher + ' gelas gratis.', 'wait');
-          else if (!p.ditemukan) toast('Pelanggan baru — akan dibuat otomatis.', 'info');
+          if (p.ditemukan && p.voucher > 0) {
+            // Cukup 10 cup: beri tahu kasir lewat pop-up, bukan toast yang mudah terlewat
+            modalVoucherSiap(p, function () {
+              var tombol = ctx.el.querySelector('#pos-pakai');
+              if (tombol) tombol.click();
+              else toast('Tambahkan dulu minuman yang akan digratiskan.', 'wait');
+            });
+          } else if (!p.ditemukan) {
+            toast('Pelanggan baru — kartu promo dibuat otomatis.', 'info');
+          } else {
+            toast(p.nama + ' · ' + p.cup + ' dari ' + p.syarat + ' cup', 'info');
+          }
         }).catch(function (er) { toast(er.message, 'bad'); });
       });
       ctx.on('#pos-hp', 'keydown', function (e) { if (e.key === 'Enter') ctx.el.querySelector('#pos-cek').click(); });
@@ -652,11 +735,12 @@ Router.daftar('pos', {
           .then(function (r) {
             toast('Tersimpan: ' + r.no_pesanan +
               (POS.metode === 'TUNAI' && POS.uang ? ' · Kembalian ' + rp(r.kembalian) : ''), 'ok');
-            if (r.voucher_baru > 0) {
-              setTimeout(function () { toast('Pelanggan dapat ' + r.voucher_baru + ' gelas gratis!', 'wait'); }, 600);
-            }
+            var namaPel = POS.pelanggan && POS.pelanggan.nama ? POS.pelanggan.nama : 'Pelanggan';
             POS.reset();
             Router.muatUlang();
+            if (r.voucher_baru > 0) {
+              setTimeout(function () { modalVoucherBaru(namaPel, r.voucher_baru, r.cup); }, 400);
+            }
           })
           .catch(function (er) {
             btn.disabled = false;
@@ -744,3 +828,48 @@ Router.daftar('ketersediaan', {
     });
   }
 });
+
+/* ==========================================================================
+   POP-UP VOUCHER — dipakai panel kasir di dua momen:
+     1. saat nomor HP dicek dan pelanggan ternyata sudah cukup cup
+     2. saat sebuah transaksi baru saja membuat pelanggan mencapai syarat
+   Sengaja modal, bukan toast: ini informasi yang tidak boleh terlewat kasir.
+   ========================================================================== */
+function modalVoucherSiap(p, onPakai) {
+  Modal.buka({
+    judul: 'Pelanggan Punya Gelas Gratis',
+    jangan_fokus: true,
+    isi: '<div class="kartu-promo tengah">' +
+        '<div style="color:var(--caramel)">' + ikon('gift', 44) + '</div>' +
+        '<div class="kp-judul">' + p.voucher + ' Gelas Gratis</div>' +
+        '<div class="kp-sub">atas nama <b>' + esc(p.nama || 'Pelanggan') + '</b></div>' +
+        '<div class="cup-grid">' + barisCup(p.syarat, p.syarat) + '</div>' +
+      '</div>' +
+      '<p class="mt16 mb0">Tanyakan ke pelanggan minuman mana yang ingin digratiskan, ' +
+      'lalu tekan <b>Gunakan Sekarang</b>.</p>',
+    kaki: '<button class="btn btn-kedua" data-tutup>Nanti</button>' +
+          '<button class="btn btn-utama" id="vs-pakai">Gunakan Sekarang</button>',
+    setelah: function (lap) {
+      lap.querySelector('#vs-pakai').addEventListener('click', function () {
+        Modal.tutup();
+        if (onPakai) onPakai();
+      });
+    }
+  });
+}
+
+function modalVoucherBaru(nama, jumlah, sisaCup) {
+  Modal.buka({
+    judul: 'Pelanggan Dapat Gelas Gratis!',
+    jangan_fokus: true,
+    isi: '<div class="kartu-promo tengah">' +
+        '<div style="color:var(--caramel)">' + ikon('gift', 48) + '</div>' +
+        '<div class="kp-judul">' + jumlah + ' Gelas Gratis</div>' +
+        '<div class="kp-sub">untuk <b>' + esc(nama || 'pelanggan ini') + '</b></div>' +
+      '</div>' +
+      '<p class="mt16">Cup-nya sudah genap. Sampaikan ke pelanggan bahwa mereka berhak ' +
+      '<b>1 gelas gratis</b> dan bisa menukarkannya pada pembelian berikutnya.</p>' +
+      '<p class="kecil redup-tx mb0">Sisa cup berjalan sekarang: <b>' + (sisaCup || 0) + '</b>.</p>',
+    kaki: '<button class="btn btn-utama btn-penuh" data-tutup>Sudah Disampaikan</button>'
+  });
+}

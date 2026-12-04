@@ -171,10 +171,54 @@ Router.daftar('menu', {
         });
 
         if (!ctx.pasang()) return;
-        ctx.nanti(function () { muatFoto(ctx.el); });
+        ctx.nanti(function () {
+          muatFoto(ctx.el);
+          sapaPromo(data.promo, info.nama);
+        });
       });
   }
 });
+
+/**
+ * Sapaan promo saat pelanggan pertama kali membuka menu.
+ * Ditampilkan sekali per sesi peramban agar tidak mengganggu pelanggan
+ * yang bolak-balik antara menu dan keranjang.
+ */
+function sapaPromo(promo, namaKedai) {
+  if (!promo) return;
+  var kunci = 'promo_sapa_' + SLUG;
+  try {
+    if (sessionStorage.getItem(kunci)) return;
+    sessionStorage.setItem(kunci, '1');
+  } catch (e) { return; }
+
+  var syarat = promo.syarat || 10;
+
+  Modal.buka({
+    judul: 'Promo ' + (namaKedai || 'Kedai Ini'),
+    jangan_fokus: true,
+    isi: '<div class="kartu-promo">' +
+        '<div class="rata gap8" style="color:var(--wait-tx)">' + ikon('gift', 20) +
+          '<span class="tebal">Program Pelanggan Setia</span></div>' +
+        '<div class="kp-judul">' + esc(promo.nama || ('Beli ' + syarat + ' Gratis 1')) + '</div>' +
+        '<div class="cup-grid mt16">' + barisCup(0, syarat) + '</div>' +
+      '</div>' +
+      '<div class="mt16">' +
+        '<p>Setiap gelas yang Anda beli menambah <b>1 cup</b> di kartu promo. ' +
+        'Setelah <b>' + syarat + ' cup</b>, Anda dapat <b>1 gelas gratis</b>.</p>' +
+        '<p class="kecil redup-tx mb0">Cukup masukkan nomor HP saat memesan — kartu dibuat otomatis, ' +
+        'tidak perlu daftar atau bawa kartu fisik.</p>' +
+      '</div>',
+    kaki: '<button class="btn btn-kedua" id="sp-kartu">Cek Kartu Saya</button>' +
+          '<button class="btn btn-utama" data-tutup>Mulai Pesan</button>',
+    setelah: function (lap) {
+      lap.querySelector('#sp-kartu').addEventListener('click', function () {
+        Modal.tutup();
+        Router.pergi('promo');
+      });
+    }
+  });
+}
 
 /* ==========================================================================
    KERANJANG & DATA PELANGGAN

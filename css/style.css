@@ -602,6 +602,32 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tutup-isi p { color: var(--driftwood); }
 .kontak-kotak { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; padding: 14px 20px; background: var(--putih); border: 1px solid var(--sand); border-radius: var(--r-kartu); font-weight: 600; }
 
+/* ---------- Perbaikan luapan di layar sempit ---------- */
+/* Kolom isian di dalam baris .rata memakai width:100%. Bersama tombol di
+   sampingnya, totalnya melebihi lebar layar dan kartu ikut melar keluar frame.
+   Di sini dibuat menyusut mengikuti ruang yang tersisa. */
+.rata > .input,
+.rata > .pilih,
+.rata > .area { flex: 1 1 auto; width: auto; min-width: 0; }
+.rata > .btn  { flex: none; }
+
+.isi-hal, .plg, .kartu, .panel, .kartu-promo { max-width: 100%; }
+.kartu-promo { overflow: hidden; }
+.cup { min-width: 0; }
+.menu-tubuh, .pos-item .nm, .sisi-user .nm { overflow-wrap: anywhere; }
+.mono { overflow-wrap: anywhere; }
+
+@media (max-width: 420px) {
+  .kartu-promo { padding: 18px 14px; border-radius: 16px; }
+  .kartu-promo .kp-judul { font-size: 21px; }
+  .kp-angka { font-size: 23px; }
+  .cup-grid { gap: 7px; }
+  .voucher { padding: 13px; gap: 10px; }
+  .voucher::before { left: 48px; }
+  .plg-kepala { padding: 14px 16px; }
+  .plg-nama { font-size: 19px; }
+}
+
 /* ---------- Pembantu ---------- */
 .flex { display: flex; }
 .antara { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

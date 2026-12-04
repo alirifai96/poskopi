@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KOPI POS SaaS — router.js
+   POSKOPI SaaS — router.js
    SPA satu titik masuk. Tidak ada pemuatan ulang halaman, tidak ada iframe.
    --------------------------------------------------------------------------
    Kontrak yang wajib dipenuhi tiap halaman:

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KOPI POS SaaS — halaman-pemilik.js
+   POSKOPI SaaS — halaman-pemilik.js
    Panel pemilik kedai: dasbor, menu, promo, kasir, pelanggan, laporan,
    langganan, profil.
    ========================================================================== */
@@ -74,12 +74,6 @@ function namaHari(t) {
   return n[new Date(String(t) + 'T00:00:00').getDay()];
 }
 
-function kartuStat(label, nilai, delta, arah) {
-  return '<div class="stat"><div class="stat-label">' + esc(label) + '</div>' +
-    '<div class="stat-nilai num">' + esc(nilai) + '</div>' +
-    (delta ? '<div class="stat-delta ' + (arah > 0 ? 'naik' : (arah < 0 ? 'turun' : '')) + '">' +
-      esc(delta) + '</div>' : '') + '</div>';
-}
 
 /* ---------- Spanduk langganan (dipakai di beberapa halaman) ---------- */
 function spandukLangganan() {
@@ -440,10 +434,6 @@ Router.daftar('promo-kelola', {
   }
 });
 
-function barisStat(label, nilai) {
-  return '<div class="antara" style="padding:10px 0;border-bottom:1px solid var(--oat)">' +
-    '<span class="redup-tx">' + esc(label) + '</span><b class="num">' + esc(nilai) + '</b></div>';
-}
 
 /* ==========================================================================
    AKUN KASIR

@@ -1,12 +1,13 @@
-# KOPI POS SaaS — Frontend
+# POSKOPI SaaS — Frontend
 
-Frontend statis (HTML/CSS/JS vanilla) untuk aplikasi Kopi POS SaaS.
+Frontend statis (HTML/CSS/JS vanilla) untuk aplikasi POSKOPI SaaS.
 Backend berjalan terpisah sebagai Google Apps Script Web App.
 
 ## Struktur
 
 ```
 index.html          ← titik masuk, HARUS berada di root repository
+sw.js               ← service worker: aset disimpan agar buka ulang instan
 css/
   style.css         ← sistem desain Warm Operational Hospitality
 js/
@@ -14,12 +15,19 @@ js/
   ui.js             ← format, ikon, toast, modal, grafik SVG
   api.js            ← klien API + lapisan data SWR + batch + prefetch
   router.js         ← SPA router satu titik masuk
-  halaman-pelanggan.js
-  halaman-kasir.js
-  halaman-pemilik.js
-  halaman-admin.js
-  app.js            ← kerangka, halaman masuk, proses boot
+  halaman-pelanggan.js   ← selalu dimuat
+  halaman-kasir.js       ┐
+  halaman-pemilik.js     ├ dimuat sesuai peran setelah masuk
+  halaman-admin.js       ┘
+  app.js            ← kerangka, halaman masuk, pemuat modul, boot
 ```
+
+Pelanggan hanya mengunduh inti + halaman pelanggan (±36 KB gzip). Kode panel
+baru diambil ketika seseorang benar-benar masuk sebagai kasir, pemilik, atau
+super admin.
+
+Setiap rilis: naikkan `VERSI` di `js/config.js` **dan** di `sw.js`, supaya
+peramban tidak menyajikan berkas lama.
 
 ## Sebelum push
 

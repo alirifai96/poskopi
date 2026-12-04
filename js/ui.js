@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KOPI POS SaaS — ui.js
+   POSKOPI SaaS — ui.js
    Format, ikon, toast, modal, skeleton, unggah berkas
    Vanilla JS murni. Tidak ada framework, tidak ada CDN selain font.
    ========================================================================== */
@@ -246,6 +246,19 @@ function konfirmasi(opsi) {
       }
     });
   });
+}
+
+/* ---------- Kartu & baris statistik (dipakai semua panel) ---------- */
+function kartuStat(label, nilai, delta, arah) {
+  return '<div class="stat"><div class="stat-label">' + esc(label) + '</div>' +
+    '<div class="stat-nilai num">' + esc(nilai) + '</div>' +
+    (delta ? '<div class="stat-delta ' + (arah > 0 ? 'naik' : (arah < 0 ? 'turun' : '')) + '">' +
+      esc(delta) + '</div>' : '') + '</div>';
+}
+
+function barisStat(label, nilai) {
+  return '<div class="antara" style="padding:10px 0;border-bottom:1px solid var(--oat)">' +
+    '<span class="redup-tx">' + esc(label) + '</span><b class="num">' + esc(nilai) + '</b></div>';
 }
 
 /* ---------- Skeleton & keadaan kosong ---------- */

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KOPI POS SaaS — Konfigurasi frontend
+   POSKOPI SaaS — Konfigurasi frontend
    --------------------------------------------------------------------------
    ISI SATU BARIS DI BAWAH INI sebelum push ke GitHub Pages.
    Salin URL yang berakhiran /exec dari Apps Script:
@@ -15,7 +15,7 @@ window.CONFIG = {
   VERSI: '1.0.0',
 
   // Nama yang tampil di judul tab dan layar masuk
-  NAMA_APP: 'KOPI POS',
+  NAMA_APP: 'POSKOPI',
 
   // Berapa lama data dianggap masih segar sebelum disegarkan di latar (ms)
   SEGAR_MS: 30000,

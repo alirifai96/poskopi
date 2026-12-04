@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KOPI POS SaaS — halaman-kasir.js
+   POSKOPI SaaS — halaman-kasir.js
    Panel kasir: antrean pesanan, kasir cepat (POS), ketersediaan menu.
    Dipakai sambil berdiri saat ramai — target sentuh besar, gerak minimal.
    ========================================================================== */
@@ -186,15 +186,11 @@ function modalBayar(o, bayarInfo) {
             '<div class="kecil mt8">QRIS belum diunggah di Profil Kedai.</div></div>') + '</div>';
     }
 
-    var kembali = uang > 0 ? uang - total : 0,
-        kurang = uang > 0 && uang < total;
-
-    // Tombol nominal cepat: uang pas, lalu pecahan umum di atas total
-    var pecahan = [5000, 10000, 20000, 50000, 100000],
-        saran = [];
-    pecahan.forEach(function (n) {
+    // Tombol nominal cepat: uang pas, lalu pembulatan ke atas pecahan umum
+    var saran = [];
+    [5000, 10000, 20000, 50000, 100000].forEach(function (n) {
       var bulat = Math.ceil(total / n) * n;
-      if (saran.indexOf(bulat) < 0 && bulat !== total) saran.push(bulat);
+      if (total > 0 && bulat !== total && saran.indexOf(bulat) < 0) saran.push(bulat);
     });
     saran = saran.sort(function (a, b) { return a - b; }).slice(0, 4);
 
@@ -202,17 +198,31 @@ function modalBayar(o, bayarInfo) {
         '<input class="input num" id="mb-uang" inputmode="numeric" placeholder="0" value="' +
         (uang || '') + '" style="font-size:20px;font-weight:700"></div>' +
       '<div class="chip-baris mb16">' +
-        '<button class="chip" data-uang="' + total + '">Uang Pas</button>' +
+        (total > 0 ? '<button class="chip" data-uang="' + total + '">Uang Pas</button>' : '') +
         saran.map(function (n) {
           return '<button class="chip" data-uang="' + n + '">' + rp(n) + '</button>';
         }).join('') + '</div>' +
-      '<div class="ringkas-kotak">' +
-        '<div class="ringkas-baris"><span>Total</span><span class="num">' + rp(total) + '</span></div>' +
-        '<div class="ringkas-baris"><span>Uang Diterima</span><span class="num">' + rp(uang) + '</span></div>' +
-        '<div class="ringkas-total"><span>' + (kurang ? 'Kurang' : 'Kembalian') + '</span>' +
-        '<span class="num" style="color:' + (kurang ? 'var(--bad-tx)' : 'var(--ok-tx)') + '">' +
-        rp(kurang ? total - uang : kembali) + '</span></div>' +
+      // Total sudah tampil di ringkasan pesanan, dan uang diterima sudah terlihat
+      // di kolom isian tepat di atas. Yang tersisa hanya satu angka yang benar-benar
+      // dibutuhkan kasir: kembaliannya.
+      '<div class="antara" style="padding:14px 16px;background:var(--oat);border-radius:var(--r-kartu)">' +
+        '<span class="tebal" id="mb-lb">Kembalian</span>' +
+        '<span class="num" id="mb-nilai" style="font-size:27px;font-weight:700">Rp 0</span>' +
       '</div>';
+  }
+
+  /** Satu-satunya tempat kembalian dihitung dan digambar. */
+  function hitungKembalian(lap) {
+    var lb = lap.querySelector('#mb-lb'),
+        nilai = lap.querySelector('#mb-nilai');
+    if (!nilai) return;
+
+    var kurang = uang > 0 && uang < total,
+        hasil = uang > 0 ? Math.abs(uang - total) : 0;
+
+    lb.textContent = kurang ? 'Kurang' : 'Kembalian';
+    nilai.textContent = rp(hasil);
+    nilai.style.color = kurang ? 'var(--bad-tx)' : 'var(--ok-tx)';
   }
 
   Modal.buka({
@@ -237,6 +247,7 @@ function modalBayar(o, bayarInfo) {
     setelah: function (lap) {
       function gambarPanel() {
         lap.querySelector('#mb-panel').innerHTML = panelUang();
+        if (metode === 'TUNAI') hitungKembalian(lap);
         if (metode === 'QRIS' && bayarInfo.qris) muatQrisModal(lap, bayarInfo.qris);
       }
 
@@ -254,7 +265,9 @@ function modalBayar(o, bayarInfo) {
         var u = e.target.closest('[data-uang]');
         if (u) {
           uang = parseInt(u.getAttribute('data-uang'), 10) || 0;
-          gambarPanel();
+          var inp = lap.querySelector('#mb-uang');
+          if (inp) inp.value = uang;          // isi kolom, jangan gambar ulang panel
+          hitungKembalian(lap);
           return;
         }
         var s = e.target.closest('#mb-salin');
@@ -264,15 +277,7 @@ function modalBayar(o, bayarInfo) {
       lap.addEventListener('input', function (e) {
         if (!e.target.matches('#mb-uang')) return;
         uang = parseInt(String(e.target.value).replace(/\D/g, ''), 10) || 0;
-        var kurang = uang > 0 && uang < total,
-            kotak = lap.querySelector('.ringkas-total');
-        if (!kotak) return;
-        kotak.querySelector('span:first-child').textContent = kurang ? 'Kurang' : 'Kembalian';
-        var nilai = kotak.querySelector('.num');
-        nilai.textContent = rp(kurang ? total - uang : (uang > 0 ? uang - total : 0));
-        nilai.style.color = kurang ? 'var(--bad-tx)' : 'var(--ok-tx)';
-        var barisUang = lap.querySelectorAll('.ringkas-baris')[lap.querySelectorAll('.ringkas-baris').length - 1];
-        if (barisUang) barisUang.querySelector('.num').textContent = rp(uang);
+        hitungKembalian(lap);
       });
 
       lap.querySelector('#mb-simpan').addEventListener('click', function (e) {
@@ -304,7 +309,9 @@ function modalBayar(o, bayarInfo) {
           });
       });
 
-      if (metode === 'QRIS' && bayarInfo.qris) muatQrisModal(lap, bayarInfo.qris);
+      hitungKembalian(lap);
+      var fokus = lap.querySelector('#mb-uang');
+      if (fokus) fokus.focus();
     }
   });
 }

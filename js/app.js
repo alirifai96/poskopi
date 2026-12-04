@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KOPI POS SaaS — app.js
+   POSKOPI SaaS — app.js
    Kerangka aplikasi, halaman masuk, dan proses boot.
    --------------------------------------------------------------------------
    Dua wajah dalam satu aplikasi:
@@ -53,7 +53,7 @@ var Shell = {
     akar.className = 'akar kerangka';
     akar.innerHTML =
       '<aside class="sisi">' +
-        '<div class="sisi-logo"><div class="nm">KOPI POS</div>' +
+        '<div class="sisi-logo"><div class="nm">POSKOPI</div>' +
           '<div class="sub">' + esc(namaKedai) + '</div></div>' +
         '<nav class="sisi-nav" id="nav-sisi">' + this.itemNav(b) + '</nav>' +
         '<div class="sisi-kaki">' +
@@ -111,7 +111,7 @@ var Shell = {
     Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (a) {
       a.classList.toggle('aktif', a.getAttribute('data-tab') === id);
     });
-    document.title = ((Halaman[id] && Halaman[id].judul) || 'KOPI POS') + ' — KOPI POS';
+    document.title = ((Halaman[id] && Halaman[id].judul) || 'POSKOPI') + ' — POSKOPI';
   },
 
   /** Gambar ulang menu setelah boot berubah (badge/langganan). */
@@ -138,7 +138,7 @@ Router.daftar('masuk', {
 
     ctx.el.className = 'isi-hal masuk-layar';
     ctx.el.innerHTML = '<div class="masuk-kartu">' +
-      '<div class="masuk-merek">KOPI POS</div>' +
+      '<div class="masuk-merek">POSKOPI</div>' +
       '<div class="masuk-sub">' + (mode === 'kasir' ? 'Panel Kasir' : 'Panel Pengelola') + '</div>' +
       '<div id="galat-masuk"></div>' +
 
@@ -209,19 +209,24 @@ Router.daftar('masuk', {
         .then(function (res) {
           Sesi.simpan(res.data.token, res.data.me);
           var boot = res.sesudah && res.sesudah[0];
+
+          // Modul panel diunduh berbarengan dengan proses masuk, bukan sesudahnya
+          var modul = Modul.siapkan(res.data.me.peran);
+
           if (boot && boot.ok) {
-            Sesi.terapkanBoot(boot.data);
-            Shell.modeKini = '';
-            Router.pergi(Shell.halamanAwal());
-            prefetchPeran();
-          } else {
-            return T('auth.boot', {}).then(function (b) {
-              Sesi.terapkanBoot(b);
+            return modul.then(function () {
+              Sesi.terapkanBoot(boot.data);
               Shell.modeKini = '';
               Router.pergi(Shell.halamanAwal());
               prefetchPeran();
             });
           }
+          return Promise.all([T('auth.boot', {}), modul]).then(function (h) {
+            Sesi.terapkanBoot(h[0]);
+            Shell.modeKini = '';
+            Router.pergi(Shell.halamanAwal());
+            prefetchPeran();
+          });
         })
         .catch(function (er) {
           btn.disabled = false;
@@ -243,6 +248,64 @@ Router.daftar('masuk', {
 function kotakGalatMasuk(pesan) {
   return '<div class="spanduk spanduk-bad" style="margin-bottom:16px">' + ikon('alert', 18) +
     '<div class="spanduk-isi">' + esc(pesan) + '</div></div>';
+}
+
+/* ==========================================================================
+   MODUL HALAMAN — dimuat sesuai peran, bukan sekaligus di awal
+   --------------------------------------------------------------------------
+   Pelanggan di ponsel hanya mengunduh inti + halaman pelanggan. Kode panel
+   kasir, pemilik, dan super admin baru diambil setelah seseorang masuk.
+   ========================================================================== */
+var Modul = {
+  janji: {},
+
+  muat: function (nama) {
+    if (this.janji[nama]) return this.janji[nama];
+    this.janji[nama] = new Promise(function (ok, gagal) {
+      var s = document.createElement('script');
+      s.src = 'js/halaman-' + nama + '.js?v=' + (CFG.VERSI || '1');
+      s.defer = true;
+      s.onload = function () { ok(); };
+      s.onerror = function () {
+        delete Modul.janji[nama];
+        gagal(new ApiError('JARINGAN', 'Gagal memuat modul "' + nama + '". Periksa koneksi, lalu muat ulang halaman.'));
+      };
+      document.head.appendChild(s);
+    });
+    return this.janji[nama];
+  },
+
+  /** Modul yang dibutuhkan tiap peran. */
+  untukPeran: function (peran) {
+    if (peran === 'KASIR') return ['kasir'];
+    if (peran === 'OWNER') return ['pemilik', 'kasir'];   // pemilik boleh membuka panel kasir
+    if (peran === 'SUPERADMIN') return ['admin'];
+    return [];
+  },
+
+  siapkan: function (peran) {
+    return Promise.all(this.untukPeran(peran).map(function (n) { return Modul.muat(n); }));
+  },
+
+  /** Ambil lebih dulu saat idle, supaya perpindahan peran terasa instan. */
+  prefetch: function (peran) {
+    var daftar = this.untukPeran(peran);
+    var f = function () { daftar.forEach(function (n) { Modul.muat(n).catch(function () {}); }); };
+    if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 3000 });
+    else setTimeout(f, 1200);
+  }
+};
+
+function gagalModul(er) {
+  var s = document.getElementById('splash');
+  if (s) s.remove();
+  document.getElementById('akar').innerHTML =
+    '<div class="masuk-layar"><div class="masuk-kartu">' +
+      '<div class="masuk-merek">POSKOPI</div>' +
+      '<div class="spanduk spanduk-bad mt16">' + ikon('alert', 20) +
+        '<div class="spanduk-isi">' + esc((er && er.message) || 'Gagal memuat aplikasi.') + '</div></div>' +
+      '<button class="btn btn-utama btn-penuh mt16" onclick="location.reload()">Muat Ulang</button>' +
+    '</div></div>';
 }
 
 /* ==========================================================================
@@ -272,7 +335,7 @@ function prefetchPeran() {
     document.getElementById('splash').classList.add('pergi');
     document.getElementById('akar').innerHTML =
       '<div class="masuk-layar"><div class="masuk-kartu">' +
-        '<div class="masuk-merek">KOPI POS</div>' +
+        '<div class="masuk-merek">POSKOPI</div>' +
         '<div class="spanduk spanduk-bad mt16">' + ikon('alert', 20) +
           '<div class="spanduk-isi"><b>Alamat API belum diisi.</b><br>' +
           'Buka berkas <code>js/config.js</code>, isi <code>GAS_API_URL</code> dengan URL ' +
@@ -294,25 +357,29 @@ function prefetchPeran() {
     if (bootLama) {
       Sesi.terapkanBoot(bootLama);
       Data.pulihkanSesi();
-      Router.tampilkan();
-      selesaiSplash();
 
-      API.panggil('auth.boot', {}, { diam: true }).then(function (b) {
-        if (hashData(b) !== hashData(bootLama)) {
-          Sesi.terapkanBoot(b);
-          Shell.perbaruiMenu();
-          Router.segarkanDiam();
-        }
-        prefetchPeran();
-      }).catch(function (er) {
-        if (er.code === 'AUTH_REQUIRED') Sesi.berakhir(er.message);
-      });
+      // Modul panel biasanya sudah ada di cache peramban, jadi ini nyaris seketika.
+      Modul.siapkan(Sesi.me.peran).then(function () {
+        Router.tampilkan();          // digambar dari boot tersimpan: 0 panggilan menunggu
+        selesaiSplash();
+
+        API.panggil('auth.boot', {}, { diam: true }).then(function (b) {
+          if (hashData(b) !== hashData(bootLama)) {
+            Sesi.terapkanBoot(b);
+            Shell.perbaruiMenu();
+            Router.segarkanDiam();
+          }
+          prefetchPeran();
+        }).catch(function (er) {
+          if (er.code === 'AUTH_REQUIRED') Sesi.berakhir(er.message);
+        });
+      }).catch(gagalModul);
       return;
     }
 
-    // Sesi ada tapi boot belum tersimpan: ambil sekali
-    T('auth.boot', {}).then(function (b) {
-      Sesi.terapkanBoot(b);
+    // Sesi ada tapi boot belum tersimpan: ambil boot dan modul berbarengan
+    Promise.all([T('auth.boot', {}), Modul.siapkan(Sesi.me.peran)]).then(function (h) {
+      Sesi.terapkanBoot(h[0]);
       Shell.modeKini = '';
       Router.tampilkan();
       selesaiSplash();
@@ -332,7 +399,23 @@ function prefetchPeran() {
   Router.tampilkan();
   selesaiSplash();
   if (SLUG) API.hangatkan('publik');
+
+  // Halaman masuk tanpa slug hampir selalu dipakai pemilik/admin —
+  // ambil modulnya saat idle supaya setelah login tidak ada jeda sama sekali.
+  if (!SLUG) Modul.prefetch('OWNER');
 })();
+
+/* ==========================================================================
+   SERVICE WORKER — aset statis disimpan agar kunjungan ulang terbuka seketika
+   API Apps Script tidak pernah ikut di-cache (lihat sw.js).
+   ========================================================================== */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {
+      // Tanpa service worker aplikasi tetap berjalan normal, hanya tidak secepat itu.
+    });
+  });
+}
 
 /* ---------- Jaga koneksi: beri tahu saat jaringan kembali ---------- */
 window.addEventListener('online', function () {

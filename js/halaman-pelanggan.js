@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KOPI POS SaaS — halaman-pelanggan.js
+   POSKOPI SaaS — halaman-pelanggan.js
    Portal pelanggan: tanpa akun, mobile-first, dikenali lewat nomor HP.
    ========================================================================== */
 

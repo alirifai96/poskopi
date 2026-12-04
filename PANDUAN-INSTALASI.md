@@ -1,4 +1,4 @@
-# PANDUAN INSTALASI — KOPI POS SaaS
+# PANDUAN INSTALASI — POSKOPI SaaS
 
 Aplikasi ini punya dua bagian yang dipasang terpisah:
 
@@ -20,7 +20,7 @@ yang baru muncul di akhir Bagian A.
    Sebaiknya pakai akun khusus, bukan akun pribadi — seluruh spreadsheet dan folder
    akan tersimpan di Drive akun ini.
 2. Klik **New project**.
-3. Beri nama proyek: **KOPI POS SaaS**.
+3. Beri nama proyek: **POSKOPI SaaS**.
 
 ### A2. Salin keenam berkas backend
 
@@ -47,7 +47,7 @@ Di panel kiri editor Apps Script ada daftar berkas. Berkas bawaan bernama `Code.
 Buka berkas **Setup**, cari dua baris di bagian paling atas:
 
 ```javascript
-var ADMIN_EMAIL = 'admin@kopipos.id';
+var ADMIN_EMAIL = 'admin@poskopi.id';
 var ADMIN_SANDI = 'GantiSandiIni2026!';
 ```
 
@@ -61,7 +61,7 @@ pertama. Simpan.
 3. Google akan meminta izin:
    - Klik **Review permissions** → pilih akun Anda
    - Muncul peringatan "Google hasn't verified this app" → klik **Advanced** →
-     **Go to KOPI POS SaaS (unsafe)**. Ini normal untuk skrip buatan sendiri.
+     **Go to POSKOPI SaaS (unsafe)**. Ini normal untuk skrip buatan sendiri.
    - Klik **Allow**.
 4. Tunggu sampai selesai (sekitar 15–30 detik), lalu buka **Execution log** di bawah.
 
@@ -75,7 +75,7 @@ Anda akan melihat:
 ```
 
 > ⚠️ **Jangan jalankan `setupAwal` lebih dari sekali.** Menjalankannya dua kali membuat
-> folder dan spreadsheet kembar. Kalau terlanjur, hapus manual folder "KOPI POS SaaS"
+> folder dan spreadsheet kembar. Kalau terlanjur, hapus manual folder "POSKOPI SaaS"
 > di Drive dan hapus semua isi Script Properties, baru ulangi.
 
 ### A5. Isi rekening sistem
@@ -117,7 +117,20 @@ Kedai contoh ini aman dihapus belakangan.
 > dalam kode — setiap fungsi server memeriksa sesi, peran, dan keterkaitan kedai
 > sebagai baris pertamanya.
 
-### A8. Periksa hasilnya
+### A8. (Disarankan) Nyalakan penghangat cache
+
+Ini membuat halaman menu pelanggan terbuka lebih cepat, karena data sudah
+disiapkan sebelum ada yang membukanya.
+
+1. Pilih fungsi **`pasangPemicuHangat`** → **▶ Run**.
+2. Cek Execution log — muncul konfirmasi pemicu terpasang setiap 5 menit.
+
+> **Kuota:** akun Google gratis dibatasi sekitar 90 menit waktu pemicu per hari.
+> Setiap 5 menit berarti 288 kali jalan sehari — untuk 5 kedai masih jauh di bawah
+> batas. Kalau jumlah kedai bertambah banyak dan kuota mulai penuh, matikan dengan
+> menjalankan **`hapusPemicuHangat`**.
+
+### A9. Periksa hasilnya
 
 Pilih fungsi **`periksaLingkungan`** → **▶ Run** → buka Execution log.
 Harus muncul `✅ Spreadsheet master OK` beserta daftar tab dan jumlah pemicu.
@@ -128,12 +141,13 @@ Harus muncul `✅ Spreadsheet master OK` beserta daftar tab dan jumlah pemicu.
 
 ### B1. Ekstrak dan isi konfigurasi
 
-1. Unduh `kopi-pos-frontend.zip`, lalu **ekstrak** ke folder yang mudah ditemukan,
-   misalnya `Documents\kopi-pos`.
+1. Unduh `poskopi-frontend.zip`, lalu **ekstrak** ke folder yang mudah ditemukan,
+   misalnya `Documents\poskopi`.
 2. Folder hasil ekstraksi itulah **folder kerja Anda**. Isinya harus langsung terlihat:
 
    ```
    index.html      ← harus ada di sini, bukan di dalam subfolder
+   sw.js
    README.md
    PANDUAN-INSTALASI.md
    css/
@@ -180,7 +194,7 @@ akun GitHub agar riwayat terhubung ke profil Anda.
 
 1. Daftar/masuk di <https://github.com>.
 2. Klik **+** (kanan atas) → **New repository**.
-3. Isi nama, misalnya `kopi-pos`.
+3. Isi nama, misalnya `poskopi`.
 4. Pilih **Public** — GitHub Pages gratis hanya untuk repository publik. Ini aman,
    karena berkas frontend tidak memuat kata sandi apa pun, hanya alamat API yang
    memang bersifat publik.
@@ -350,6 +364,8 @@ Setelah mengedit berkas `.gs` di Apps Script:
 | `src refspec main does not match any` | Belum ada commit | `git add .` lalu `git commit -m "Upload pertama"` |
 | `LF will be replaced by CRLF` | Perbedaan format baris Windows/Linux | Abaikan — ini peringatan, bukan error |
 | Data di aplikasi tidak berubah padahal Sheets sudah diedit manual | Cache server | Jalankan fungsi `bersihkanCache` di Apps Script, atau tunggu maksimal 1 jam |
+| Setelah update, peramban masih memakai versi lama | Service worker menyimpan aset lama | Naikkan `VERSI` di `sw.js` dan `VERSI` di `js/config.js` sebelum push, lalu Ctrl+Shift+R |
+| "Gagal memuat modul" saat masuk | Koneksi terputus saat mengambil berkas panel | Klik Muat Ulang. Berkas panel diunduh terpisah sesuai peran |
 
 ### Perbaikan: salah folder yang di-push
 
@@ -400,6 +416,8 @@ memang struktur yang salah.
 | Setiap hari, otomatis | Pemicu `pemicuHarian` menerbitkan tagihan dan memindahkan status kedai |
 | Setelah mengedit Sheets langsung | Jalankan `bersihkanCache` agar perubahan langsung terbaca |
 | Berkala (opsional) | Jalankan `cadanganHarian` untuk menyalin semua spreadsheet ke folder cadangan |
+| Setiap 5 menit, otomatis | Pemicu `pemicuHangat` mengisi cache agar halaman menu terbuka cepat |
+| Setiap kali mengubah frontend | Naikkan `VERSI` di `js/config.js` **dan** di `sw.js` agar peramban mengambil versi baru |
 | Sebelum menambah kedai ke-6 dan seterusnya | Perhatikan kuota Apps Script akun Anda (eksekusi harian, waktu pemicu) |
 
 Akun Google gratis punya kuota pemicu sekitar 90 menit per hari. Untuk 5 kedai,

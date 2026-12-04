@@ -1,5 +1,5 @@
 /* ==========================================================================
-   KOPI POS SaaS — halaman-admin.js
+   POSKOPI SaaS — halaman-admin.js
    Panel Super Admin: dasbor sistem, kelola kedai, paket, verifikasi, audit.
    ========================================================================== */
 

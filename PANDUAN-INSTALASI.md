@@ -285,6 +285,26 @@ login lewat browser → **Add Local Repository** → pilih folder → **Publish 
 5. Buat akun kasir di **Akun Kasir**.
 6. Buka tautan pelanggan: `https://USERNAME.github.io/NAMA-REPO/?kedai=<slug>`
 
+### B10. Alur pemakaian sehari-hari
+
+```
+PELANGGAN                     KASIR
+pilih menu
+masukkan nomor HP
+kirim pesanan        ──────▶  pesanan muncul di "Pesanan Masuk"
+dapat nomor pesanan           klik "Terima & Bayar"
+                              pilih cara bayar (Tunai / Transfer / QRIS)
+tunjukkan nomor      ──────▶  ketik uang diterima → kembalian dihitung otomatis
+                              klik "Terima & Selesaikan"
+                              ↓
+                              pesanan SELESAI · cup promo bertambah
+```
+
+Pelanggan tidak mengetik nama, tidak menulis catatan, dan tidak memilih cara bayar.
+Satu-satunya yang mereka isi adalah **nomor HP**, yang dipakai untuk kartu promo.
+Kasir menyelesaikan transaksi dalam **satu klik** — tidak ada langkah "Proses" lalu
+"Selesai" yang terpisah.
+
 ---
 
 ## Cara memperbarui nanti

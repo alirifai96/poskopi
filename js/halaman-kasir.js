@@ -12,18 +12,19 @@ var PERAN_KASIR = ['KASIR', 'OWNER'];
 Router.daftar('antrean', {
   judul: 'Pesanan Masuk',
   peran: PERAN_KASIR,
-  muat: function () { return [['kasir.antrean', {}]]; },
+  muat: function () { return [['kasir.antrean', {}], ['kasir.menu', {}]]; },
 
   render: function (ctx) {
-    return Q('kasir.antrean', {}, { ttl: 12000 }).then(function (d) {
+    return Promise.all([Q('kasir.antrean', {}, { ttl: 12000 }), Q('kasir.menu', {})]).then(function (h) {
       if (ctx.basi()) return;
+      var d = h[0], info = h[1];
 
       var saring = ctx.st.saring || 'BARU',
           daftar = d.pesanan.filter(function (o) {
             return saring === 'SEMUA' || o.status_pesanan === saring;
           });
 
-      var chips = [['BARU', 'Baru'], ['DIPROSES', 'Diproses'], ['SELESAI', 'Selesai'],
+      var chips = [['BARU', 'Menunggu'], ['SELESAI', 'Selesai'],
                    ['DIBATALKAN', 'Dibatalkan'], ['SEMUA', 'Semua']];
 
       var html = '<div class="antara mb16">' +
@@ -48,16 +49,13 @@ Router.daftar('antrean', {
       });
 
       ctx.aksi({
-        'bukti': function (t) { lihatBerkas(t.getAttribute('data-file'), 'Bukti Bayar — ' + t.getAttribute('data-no')); },
-
-        'verifikasi': function (t) { modalVerifikasiBukti(t.getAttribute('data-id'), t.getAttribute('data-no'), t.getAttribute('data-file')); },
-
-        'proses': function (t) {
-          ubahStatusPesanan(t, t.getAttribute('data-id'), 'DIPROSES');
+        // Satu tombol: terima pesanan, tanyakan cara bayar, selesai.
+        'terima': function (t) {
+          var id = t.getAttribute('data-id'),
+              o = d.pesanan.filter(function (x) { return x.id === id; })[0];
+          if (o) modalBayar(o, info.bayar || {});
         },
-        'selesai': function (t) {
-          ubahStatusPesanan(t, t.getAttribute('data-id'), 'SELESAI');
-        },
+
         'batal': function (t) {
           var id = t.getAttribute('data-id'), no = t.getAttribute('data-no');
           konfirmasi({
@@ -102,43 +100,26 @@ Router.daftar('antrean', {
   }
 });
 
-function ubahStatusPesanan(btn, id, status) {
-  btn.disabled = true;
-  var lama = btn.innerHTML;
-  btn.innerHTML = '<span class="putar" style="width:16px;height:16px;border-width:2px"></span>';
-  T('kasir.status', { pesanan_id: id, status: status }, { sesudah: [['kasir.antrean', {}]] })
-    .then(function (r) {
-      if (r.voucher_baru > 0) toast('Pelanggan mendapat ' + r.voucher_baru + ' gelas gratis!', 'wait');
-      else toast('Status diperbarui.', 'ok');
-      Router.muatUlang();
-    })
-    .catch(function (er) {
-      btn.disabled = false; btn.innerHTML = lama;
-      toast(er.message, 'bad');
-    });
-}
-
 function kelasStatusKartu(o) {
   if (o.status_pesanan === 'DIBATALKAN') return 's-bad';
   if (o.status_pesanan === 'SELESAI') return 's-ok';
-  if (o.status_pesanan === 'DIPROSES') return 's-go';
   return 's-wait';
 }
 
 function kartuPesananKasir(o) {
   var html = '<div class="pesanan-kartu ' + kelasStatusKartu(o) + '">';
 
-  if (o.voucher_pelanggan > 0 && o.status_pesanan !== 'DIBATALKAN') {
+  if (o.voucher_pelanggan > 0 && o.status_pesanan === 'BARU') {
     html += '<div class="pk-promo">' + ikon('gift', 16) +
       'Pelanggan punya ' + o.voucher_pelanggan + ' voucher</div>';
   }
 
   html += '<div class="pk-isi">' +
     '<div class="pk-atas"><span class="pk-no mono">' + esc(o.no_pesanan) + '</span>' +
-      lencana(o.status_pesanan) + '</div>' +
+      lencana(o.status_pesanan, o.status_pesanan === 'BARU' ? 'Menunggu' : null) + '</div>' +
     '<div class="pk-meta"><span>' + esc(jam(o.tgl_pesan)) + '</span>' +
       lencana(o.kanal) + lencana(o.jenis_layanan) + '</div>' +
-    '<div class="kecil">' + esc(o.nama || 'Pelanggan Umum') +
+    '<div class="kecil">' + esc(o.nama || 'Pelanggan') +
       (o.no_hp ? ' · <span class="mono">' + esc(hpTampil(o.no_hp)) + '</span>' : '') + '</div>' +
     '<hr class="pk-garis">' +
     o.items.map(function (i) {
@@ -150,87 +131,193 @@ function kartuPesananKasir(o) {
     '<hr class="pk-garis">' +
     '<div class="antara"><div><div class="kecil redup-tx">Total Bayar</div>' +
       '<div class="tebal num" style="font-size:18px">' + rp(o.total) + '</div></div>' +
-      '<div class="rata gap8">' + lencana(o.status_bayar) +
-      (o.punya_bukti
-        ? '<button class="ikon-btn" data-aksi="bukti" data-file="' + esc(o.bukti_file_id) +
-          '" data-no="' + esc(o.no_pesanan) + '" title="Lihat bukti">' + ikon('image', 20) + '</button>'
-        : '') + '</div></div>';
+      '<div class="rata gap8">' +
+        (o.status_pesanan === 'SELESAI'
+          ? lencana(o.metode_bayar || 'TUNAI') + lencana('TERVERIFIKASI', 'Lunas')
+          : lencana('BELUM_BAYAR')) +
+      '</div></div>';
 
   if (o.status_pesanan === 'DIBATALKAN') {
     html += '<div class="spanduk spanduk-bad mt16" style="margin-bottom:0;padding:10px 12px">' +
       ikon('info', 16) + '<div class="spanduk-isi kecil">' + esc(o.alasan_batal) + '</div></div>';
+  } else if (o.status_pesanan === 'SELESAI') {
+    html += '<div class="pk-aksi">' +
+      (o.uang_diterima > 0
+        ? '<div class="kecil redup-tx" style="flex:1">Uang ' + rp(o.uang_diterima) +
+          ' · kembali ' + rp(Math.max(0, o.uang_diterima - o.total)) + '</div>'
+        : '<div style="flex:1"></div>') +
+      '<button class="btn btn-kedua btn-kecil" data-aksi="batal" data-id="' + esc(o.id) +
+      '" data-no="' + esc(o.no_pesanan) + '">Batalkan</button></div>';
   } else {
-    html += '<div class="pk-aksi">';
-    if (o.status_bayar === 'MENUNGGU_VERIFIKASI' && o.punya_bukti) {
-      html += '<button class="btn btn-utama" data-aksi="verifikasi" data-id="' + esc(o.id) +
-        '" data-no="' + esc(o.no_pesanan) + '" data-file="' + esc(o.bukti_file_id) + '">Periksa Bukti</button>';
-    } else if (o.status_pesanan === 'BARU') {
-      html += '<button class="btn btn-kedua" data-aksi="batal" data-id="' + esc(o.id) +
+    html += '<div class="pk-aksi">' +
+      '<button class="btn btn-kedua" data-aksi="batal" data-id="' + esc(o.id) +
         '" data-no="' + esc(o.no_pesanan) + '">Batalkan</button>' +
-        '<button class="btn btn-utama" data-aksi="proses" data-id="' + esc(o.id) + '">Proses</button>';
-    } else if (o.status_pesanan === 'DIPROSES') {
-      html += '<button class="btn btn-kedua" data-aksi="batal" data-id="' + esc(o.id) +
-        '" data-no="' + esc(o.no_pesanan) + '">Batalkan</button>' +
-        '<button class="btn btn-utama" data-aksi="selesai" data-id="' + esc(o.id) + '">Selesaikan</button>';
-    } else {
-      html += '<button class="btn btn-kedua" data-aksi="batal" data-id="' + esc(o.id) +
-        '" data-no="' + esc(o.no_pesanan) + '">Batalkan</button>';
-    }
-    html += '</div>';
+      '<button class="btn btn-utama" data-aksi="terima" data-id="' + esc(o.id) + '">' +
+        ikon('cash', 18) + ' Terima &amp; Bayar</button>' +
+    '</div>';
   }
 
   return html + '</div></div>';
 }
 
-/* ---------- Modal verifikasi bukti bayar ---------- */
-function modalVerifikasiBukti(id, no, fileId) {
-  Modal.buka({
-    judul: 'Verifikasi Bukti Bayar — ' + no,
-    lebar: true,
-    isi: '<div class="dua-kolom">' +
-        '<div id="v-gambar" class="tengah" style="background:var(--oat);border-radius:10px;padding:40px">' +
-          '<div class="putar"></div><div class="kecil redup-tx mt16">Memuat bukti…</div></div>' +
-        '<div><div class="spanduk spanduk-info" style="margin-bottom:16px">' + ikon('info', 18) +
-          '<div class="spanduk-isi kecil">Menyetujui akan menandai pembayaran pesanan ini terverifikasi.</div></div>' +
-          '<button class="btn btn-utama btn-penuh btn-besar mb8" id="v-setuju">Setujui Pembayaran</button>' +
-          '<button class="btn btn-bahaya btn-penuh" id="v-tolak">Tolak Pembayaran</button>' +
-        '</div></div>',
-    setelah: function (lap) {
-      T('file.lihat', { file_id: fileId }, { diam: true }).then(function (f) {
-        var g = lap.querySelector('#v-gambar');
-        if (!g) return;
-        g.style.padding = '10px';
-        g.innerHTML = f.mime === 'application/pdf'
-          ? '<embed src="' + f.dataUrl + '" type="application/pdf" style="width:100%;height:60vh;border-radius:8px">'
-          : '<img src="' + f.dataUrl + '" alt="Bukti" style="width:100%;border-radius:8px">';
-      }).catch(function (e) {
-        var g = lap.querySelector('#v-gambar');
-        if (g) g.innerHTML = '<div class="kecil" style="color:var(--bad-tx)">' + esc(e.message) + '</div>';
-      });
+/* --------------------------------------------------------------------------
+   Modal pembayaran: kasir menanyakan cara bayar, kalkulator menghitung
+   kembalian, lalu pesanan langsung selesai dalam satu panggilan.
+   -------------------------------------------------------------------------- */
+function modalBayar(o, bayarInfo) {
+  var metode = 'TUNAI',
+      uang = 0,
+      total = o.total;
 
-      lap.querySelector('#v-setuju').addEventListener('click', function (b) {
-        var btn = b.target;
-        btn.disabled = true; btn.textContent = 'Menyimpan…';
-        T('kasir.bukti', { pesanan_id: id, aksi: 'setuju' }, { sesudah: [['kasir.antrean', {}]] })
-          .then(function () { Modal.tutup(); toast('Pembayaran diverifikasi.', 'ok'); Router.muatUlang(); })
-          .catch(function (er) { btn.disabled = false; btn.textContent = 'Setujui Pembayaran'; toast(er.message, 'bad'); });
-      });
-
-      lap.querySelector('#v-tolak').addEventListener('click', function () {
-        Modal.tutup();
-        konfirmasi({
-          judul: 'Tolak Pembayaran — ' + no,
-          alasan: 'Catatan (wajib)',
-          alasanPh: 'mis. nominal transfer tidak sesuai atau bukti buram',
-          ya: 'Konfirmasi Penolakan', bahaya: true
-        }).then(function (catatan) {
-          if (!catatan) return;
-          T('kasir.bukti', { pesanan_id: id, aksi: 'tolak', catatan: catatan }, { sesudah: [['kasir.antrean', {}]] })
-            .then(function () { toast('Pembayaran ditolak.', 'wait'); Router.muatUlang(); })
-            .catch(function (er) { toast(er.message, 'bad'); });
-        });
-      });
+  function panelUang() {
+    if (metode !== 'TUNAI') {
+      if (metode === 'TRANSFER') {
+        return '<div class="ringkas-kotak"><div class="kecil redup-tx mb8">Rekening tujuan</div>' +
+          '<div class="mono tebal" style="font-size:17px">' +
+          esc(bayarInfo.rekening || 'Rekening belum diisi di Profil Kedai') + '</div>' +
+          (bayarInfo.rekening ? '<button class="btn btn-kedua btn-kecil mt8" id="mb-salin">' +
+            ikon('copy', 16) + ' Salin</button>' : '') + '</div>';
+      }
+      return '<div class="ringkas-kotak tengah" id="mb-qris">' +
+        (bayarInfo.qris
+          ? '<div class="kecil redup-tx mb8">Tunjukkan QRIS ini ke pelanggan</div>' +
+            '<div class="putar"></div>'
+          : '<div class="redup-tx">' + ikon('qr', 36) +
+            '<div class="kecil mt8">QRIS belum diunggah di Profil Kedai.</div></div>') + '</div>';
     }
+
+    var kembali = uang > 0 ? uang - total : 0,
+        kurang = uang > 0 && uang < total;
+
+    // Tombol nominal cepat: uang pas, lalu pecahan umum di atas total
+    var pecahan = [5000, 10000, 20000, 50000, 100000],
+        saran = [];
+    pecahan.forEach(function (n) {
+      var bulat = Math.ceil(total / n) * n;
+      if (saran.indexOf(bulat) < 0 && bulat !== total) saran.push(bulat);
+    });
+    saran = saran.sort(function (a, b) { return a - b; }).slice(0, 4);
+
+    return '<div class="grup"><label class="label" for="mb-uang">Uang Diterima</label>' +
+        '<input class="input num" id="mb-uang" inputmode="numeric" placeholder="0" value="' +
+        (uang || '') + '" style="font-size:20px;font-weight:700"></div>' +
+      '<div class="chip-baris mb16">' +
+        '<button class="chip" data-uang="' + total + '">Uang Pas</button>' +
+        saran.map(function (n) {
+          return '<button class="chip" data-uang="' + n + '">' + rp(n) + '</button>';
+        }).join('') + '</div>' +
+      '<div class="ringkas-kotak">' +
+        '<div class="ringkas-baris"><span>Total</span><span class="num">' + rp(total) + '</span></div>' +
+        '<div class="ringkas-baris"><span>Uang Diterima</span><span class="num">' + rp(uang) + '</span></div>' +
+        '<div class="ringkas-total"><span>' + (kurang ? 'Kurang' : 'Kembalian') + '</span>' +
+        '<span class="num" style="color:' + (kurang ? 'var(--bad-tx)' : 'var(--ok-tx)') + '">' +
+        rp(kurang ? total - uang : kembali) + '</span></div>' +
+      '</div>';
+  }
+
+  Modal.buka({
+    judul: 'Pembayaran — ' + o.no_pesanan,
+    isi: '<div class="ringkas-kotak mb16">' +
+        o.items.map(function (i) {
+          return '<div class="ringkas-baris"><span>' + i.jumlah + '× ' + esc(i.nama) + '</span>' +
+            '<span class="num">' + (i.gratis ? 'Rp 0' : rp(i.subtotal)) + '</span></div>';
+        }).join('') +
+        '<div class="ringkas-total"><span>Total</span><span class="num">' + rp(total) + '</span></div>' +
+      '</div>' +
+      '<label class="label">Cara Pembayaran</label>' +
+      '<div class="chip-baris mb16" id="mb-metode">' +
+        ['TUNAI', 'TRANSFER', 'QRIS'].map(function (m, i) {
+          return '<button class="chip chip-gelap' + (i === 0 ? ' pilih' : '') +
+            '" data-m="' + m + '">' + labelStatus(m) + '</button>';
+        }).join('') + '</div>' +
+      '<div id="mb-panel">' + panelUang() + '</div>',
+    kaki: '<button class="btn btn-kedua" data-tutup>Batal</button>' +
+          '<button class="btn btn-utama btn-besar" id="mb-simpan">Terima &amp; Selesaikan</button>',
+
+    setelah: function (lap) {
+      function gambarPanel() {
+        lap.querySelector('#mb-panel').innerHTML = panelUang();
+        if (metode === 'QRIS' && bayarInfo.qris) muatQrisModal(lap, bayarInfo.qris);
+      }
+
+      lap.addEventListener('click', function (e) {
+        var m = e.target.closest('[data-m]');
+        if (m) {
+          metode = m.getAttribute('data-m');
+          uang = 0;
+          Array.prototype.forEach.call(lap.querySelectorAll('[data-m]'), function (c) {
+            c.classList.toggle('pilih', c === m);
+          });
+          gambarPanel();
+          return;
+        }
+        var u = e.target.closest('[data-uang]');
+        if (u) {
+          uang = parseInt(u.getAttribute('data-uang'), 10) || 0;
+          gambarPanel();
+          return;
+        }
+        var s = e.target.closest('#mb-salin');
+        if (s) salin(bayarInfo.rekening);
+      });
+
+      lap.addEventListener('input', function (e) {
+        if (!e.target.matches('#mb-uang')) return;
+        uang = parseInt(String(e.target.value).replace(/\D/g, ''), 10) || 0;
+        var kurang = uang > 0 && uang < total,
+            kotak = lap.querySelector('.ringkas-total');
+        if (!kotak) return;
+        kotak.querySelector('span:first-child').textContent = kurang ? 'Kurang' : 'Kembalian';
+        var nilai = kotak.querySelector('.num');
+        nilai.textContent = rp(kurang ? total - uang : (uang > 0 ? uang - total : 0));
+        nilai.style.color = kurang ? 'var(--bad-tx)' : 'var(--ok-tx)';
+        var barisUang = lap.querySelectorAll('.ringkas-baris')[lap.querySelectorAll('.ringkas-baris').length - 1];
+        if (barisUang) barisUang.querySelector('.num').textContent = rp(uang);
+      });
+
+      lap.querySelector('#mb-simpan').addEventListener('click', function (e) {
+        var btn = e.target.closest('button');
+        if (metode === 'TUNAI' && uang > 0 && uang < total) {
+          return toast('Uang diterima kurang dari total.', 'bad');
+        }
+        btn.disabled = true;
+        btn.innerHTML = '<span class="putar" style="width:18px;height:18px;border-width:2px"></span> Menyimpan…';
+
+        T('kasir.terima', {
+          pesanan_id: o.id, metode_bayar: metode, uang_diterima: uang
+        }, { sesudah: [['kasir.antrean', {}]] })
+          .then(function (r) {
+            Modal.tutup();
+            toast('Pesanan ' + r.no_pesanan + ' selesai' +
+              (r.kembalian > 0 ? ' · Kembalian ' + rp(r.kembalian) : ''), 'ok');
+            if (r.voucher_baru > 0) {
+              setTimeout(function () {
+                toast('Pelanggan dapat ' + r.voucher_baru + ' gelas gratis!', 'wait');
+              }, 600);
+            }
+            Router.muatUlang();
+          })
+          .catch(function (er) {
+            btn.disabled = false;
+            btn.innerHTML = 'Terima &amp; Selesaikan';
+            toast(er.message, 'bad');
+          });
+      });
+
+      if (metode === 'QRIS' && bayarInfo.qris) muatQrisModal(lap, bayarInfo.qris);
+    }
+  });
+}
+
+function muatQrisModal(lap, fileId) {
+  T('file.lihat', { file_id: fileId }, { diam: true }).then(function (f) {
+    var kotak = lap.querySelector('#mb-qris');
+    if (!kotak) return;
+    kotak.innerHTML = '<div class="kecil redup-tx mb8">Tunjukkan QRIS ini ke pelanggan</div>' +
+      '<img src="' + f.dataUrl + '" alt="QRIS" style="max-width:240px;margin:0 auto;border-radius:10px">';
+  }).catch(function () {
+    var kotak = lap.querySelector('#mb-qris');
+    if (kotak) kotak.innerHTML = '<div class="kecil redup-tx">QRIS tidak dapat dimuat.</div>';
   });
 }
 
@@ -376,13 +463,28 @@ Router.daftar('pos', {
           }).join('') + '</div>';
 
         if (POS.metode === 'TUNAI') {
-          var kembali = Math.max(0, POS.uang - tot);
+          var kurang = POS.uang > 0 && POS.uang < tot,
+              kembali = kurang ? tot - POS.uang : Math.max(0, POS.uang - tot);
+
+          // Nominal cepat: uang pas, lalu pembulatan ke atas pecahan umum
+          var saran = [];
+          [5000, 10000, 20000, 50000, 100000].forEach(function (n) {
+            var bulat = Math.ceil(tot / n) * n;
+            if (tot > 0 && bulat !== tot && saran.indexOf(bulat) < 0) saran.push(bulat);
+          });
+          saran = saran.sort(function (a, b) { return a - b; }).slice(0, 4);
+
           h += '<div class="baris2 mt16">' +
             '<div><label class="label" for="pos-uang">Uang Diterima</label>' +
               '<input class="input num" id="pos-uang" inputmode="numeric" value="' + (POS.uang || '') + '" placeholder="0"></div>' +
-            '<div><label class="label">Kembalian</label>' +
-              '<div id="pos-kembali" class="num" style="font-size:23px;font-weight:700;color:var(--ok-tx);padding-top:6px">' +
-              rp(kembali) + '</div></div></div>';
+            '<div><label class="label" id="pos-kembali-lb">' + (kurang ? 'Kurang' : 'Kembalian') + '</label>' +
+              '<div id="pos-kembali" class="num" style="font-size:23px;font-weight:700;padding-top:6px;color:' +
+              (kurang ? 'var(--bad-tx)' : 'var(--ok-tx)') + '">' + rp(kembali) + '</div></div></div>' +
+            '<div class="chip-baris mt8">' +
+              (tot > 0 ? '<button class="chip" data-cepat="' + tot + '">Uang Pas</button>' : '') +
+              saran.map(function (n) {
+                return '<button class="chip" data-cepat="' + n + '">' + rp(n) + '</button>';
+              }).join('') + '</div>';
         }
 
         h += '<button class="btn btn-utama btn-penuh btn-besar mt16" id="pos-simpan" style="min-height:62px">' +
@@ -453,10 +555,27 @@ Router.daftar('pos', {
         POS.items.splice(+t.getAttribute('data-hapus'), 1); POS.simpan(); gambarPetak(); gambarKanan();
       });
       ctx.on('[data-metode]', 'click', function (e, t) { POS.metode = t.getAttribute('data-metode'); POS.simpan(); gambarKanan(); });
+      function perbaruiKembalian() {
+        var tot = POS.total(),
+            kurang = POS.uang > 0 && POS.uang < tot,
+            box = ctx.el.querySelector('#pos-kembali'),
+            lb = ctx.el.querySelector('#pos-kembali-lb');
+        if (!box) return;
+        box.textContent = rp(kurang ? tot - POS.uang : Math.max(0, POS.uang - tot));
+        box.style.color = kurang ? 'var(--bad-tx)' : 'var(--ok-tx)';
+        if (lb) lb.textContent = kurang ? 'Kurang' : 'Kembalian';
+      }
+
       ctx.on('#pos-uang', 'input', function (e) {
         POS.uang = parseInt(String(e.target.value).replace(/\D/g, ''), 10) || 0;
-        var box = ctx.el.querySelector('#pos-kembali');
-        if (box) box.textContent = rp(Math.max(0, POS.uang - POS.total()));
+        perbaruiKembalian();
+      });
+
+      ctx.on('[data-cepat]', 'click', function (e, t) {
+        POS.uang = parseInt(t.getAttribute('data-cepat'), 10) || 0;
+        var inp = ctx.el.querySelector('#pos-uang');
+        if (inp) inp.value = POS.uang;
+        perbaruiKembalian();
       });
       ctx.on('#pos-diskon', 'change', function (e) {
         POS.diskon = parseInt(String(e.target.value).replace(/\D/g, ''), 10) || 0;

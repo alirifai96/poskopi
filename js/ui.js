@@ -510,3 +510,13 @@ function lihatBerkas(fileId, judul) {
       '<div class="spanduk-isi">' + esc(e.message) + '</div></div>';
   });
 }
+
+/* Deretan ikon cangkir kartu promo. Dipakai halaman pelanggan, kasir, dan
+   pemilik, jadi letaknya di inti — bukan di salah satu modul peran. */
+function barisCup(terisi, syarat) {
+  var s = '', n = Math.max(syarat || 10, 1);
+  for (var i = 0; i < n; i++) {
+    s += '<div class="cup' + (i < terisi ? ' cup-isi' : '') + '">' + ikon('cup', 18) + '</div>';
+  }
+  return s;
+}

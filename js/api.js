@@ -13,7 +13,7 @@ var CFG = window.CONFIG || {};
 
 /* Daftar aksi BACA: boleh diulang otomatis dan boleh digabung dalam batch. */
 var BACA = {};
-'kedai.info menu.publik pesanan.lacak promo.kartu auth.boot file.lihat \
+'kedai.info menu.publik promo.kartu auth.boot file.lihat \
 kasir.antrean kasir.menu kasir.cekPelanggan \
 pemilik.dasbor menu.list promo.ambil kasir.akun.list pelanggan.list \
 pelanggan.detail laporan.data langganan.saya kedai.profil \

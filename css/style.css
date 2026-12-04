@@ -488,13 +488,28 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 .kartu-promo .kp-judul { font-family: Fraunces, Georgia, serif; font-size: 25px; font-weight: 700; margin: 10px 0 2px; }
 .kartu-promo .kp-sub { font-size: 13px; color: var(--driftwood); margin-bottom: 16px; }
-.cup-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
+/* Ukuran cup DITETAPKAN dalam piksel, bukan 1fr + aspect-ratio.
+   Versi sebelumnya memakai width:100% + aspect-ratio:1 di dalam track 1fr,
+   dengan ikon berukuran persen di dalamnya. Lebar cup bergantung pada track,
+   tinggi bergantung pada lebar, dan ikon bergantung pada keduanya — saling
+   berputar. Peramban memutus lingkaran itu dengan ukuran max-content, dan
+   tinggi baris membengkak sampai 104px sehingga cangkirnya jadi raksasa dan
+   menembus kartu di layar HP. Piksel tetap menghilangkan ketergantungan itu. */
+.cup-grid {
+  display: grid; grid-template-columns: repeat(5, 48px);
+  gap: 10px; margin: 0 auto 16px; justify-content: center; max-width: 100%;
+}
 .cup {
-  aspect-ratio: 1; border-radius: var(--r-tbl);
+  width: 48px; height: 48px; flex: none;
+  border-radius: var(--r-tbl);
   display: flex; align-items: center; justify-content: center;
   border: 1.5px solid #E0CFAE; color: #C9B191;
 }
-.cup.isi { background: var(--caramel); border-color: var(--caramel); color: #fff; }
+.cup svg { width: 20px; height: 20px; flex: none; }
+/* JANGAN pakai nama kelas `isi` di sini: `.isi` adalah area konten shell
+   (padding 24px, flex 1). Cangkir terisi akan ikut mewarisi padding itu
+   dan membengkak melebihi kartu. */
+.cup-isi { background: var(--caramel); border-color: var(--caramel); color: #fff; }
 .kp-angka { font-size: 27px; font-weight: 700; }
 .kp-sisa { font-size: 13px; color: var(--driftwood); }
 
@@ -544,7 +559,13 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 /* Layar POS */
 .pos { display: grid; grid-template-columns: 1.4fr 1fr; gap: 0; height: calc(100vh - var(--topbar)); }
 .pos-kiri { padding: 18px; overflow-y: auto; }
-.pos-kanan { background: var(--putih); border-left: 1px solid var(--sand); display: flex; flex-direction: column; overflow: hidden; }
+/* Panel kanan BOLEH digulir. Sebelumnya overflow:hidden, sehingga di layar
+   laptop pendek kotak total dan tombol simpan terdorong keluar panel dan
+   tidak bisa dijangkau sama sekali. */
+.pos-kanan {
+  background: var(--putih); border-left: 1px solid var(--sand);
+  display: flex; flex-direction: column; overflow-y: auto;
+}
 .menu-petak { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; margin-top: 14px; }
 .petak {
   background: var(--putih); border: 1px solid var(--sand); border-radius: var(--r-kartu);
@@ -560,8 +581,18 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 .petak.mati { background: var(--oat); opacity: .55; cursor: not-allowed; }
 .petak-jml { background: var(--terracotta); color: #fff; font-size: 12px; font-weight: 700; border-radius: var(--r-pill); padding: 1px 8px; }
 
-.pos-bagian { padding: 16px; border-bottom: 1px solid var(--sand); }
-.pos-item-wadah { flex: 1; overflow-y: auto; padding: 8px 16px; }
+.pos-bagian { padding: 16px; border-bottom: 1px solid var(--sand); flex: none; }
+/* flex:0 0 auto — daftar item memakai tinggi ALAMINYA dan panel yang digulir.
+   Dengan flex:1 daftar ini mendapat tinggi kecil dari algoritma flex sementara
+   isinya meluap keluar kotak, sehingga item menembus ke bawah kotak total dan
+   form nomor HP. Itulah tampilan saling menimpa di layar PC. */
+.pos-item-wadah { flex: 0 0 auto; padding: 8px 16px; }
+/* margin-top:auto mendorong kaki ke dasar saat item masih sedikit;
+   sticky membuatnya tetap terlihat saat daftar item panjang. */
+.pos-kaki {
+  flex: none; margin-top: auto; position: sticky; bottom: 0; z-index: 2;
+  padding: 16px; border-top: 1px solid var(--sand); background: var(--putih);
+}
 .pos-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--oat); }
 .pos-item .nm { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; }
 .pos-item .hr { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -574,7 +605,8 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 @media (max-width: 900px) {
   .pos { grid-template-columns: 1fr; height: auto; }
-  .pos-kanan { border-left: none; border-top: 1px solid var(--sand); }
+  .pos-kanan { border-left: none; border-top: 1px solid var(--sand); overflow: visible; }
+  .pos-kaki { position: static; }        /* di HP halaman yang digulir, bukan panel */
 }
 
 /* ---------- Daftar ketersediaan ---------- */
@@ -613,7 +645,6 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 .isi-hal, .plg, .kartu, .panel, .kartu-promo { max-width: 100%; }
 .kartu-promo { overflow: hidden; }
-.cup { min-width: 0; }
 .menu-tubuh, .pos-item .nm, .sisi-user .nm { overflow-wrap: anywhere; }
 .mono { overflow-wrap: anywhere; }
 
@@ -621,7 +652,9 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
   .kartu-promo { padding: 18px 14px; border-radius: 16px; }
   .kartu-promo .kp-judul { font-size: 21px; }
   .kp-angka { font-size: 23px; }
-  .cup-grid { gap: 7px; }
+  .cup-grid { grid-template-columns: repeat(5, 42px); gap: 8px; }
+  .cup { width: 42px; height: 42px; }
+  .cup svg { width: 18px; height: 18px; }
   .voucher { padding: 13px; gap: 10px; }
   .voucher::before { left: 48px; }
   .plg-kepala { padding: 14px 16px; }

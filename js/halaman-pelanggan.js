@@ -7,7 +7,7 @@ var SLUG = '';   // diisi app.js dari ?kedai=...
 
 /* ---------- Keranjang (disimpan per kedai, bertahan bila tab tertutup) ---------- */
 var Keranjang = {
-  d: { items: [], no_hp: '' },
+  d: { items: [], no_hp: '', nama: '' },
 
   muat: function () {
     try {
@@ -21,7 +21,7 @@ var Keranjang = {
     try { sessionStorage.setItem('krj_' + SLUG, JSON.stringify(this.d)); } catch (e) {}
   },
   kosongkan: function () {
-    this.d = { items: [], no_hp: this.d.no_hp };
+    this.d = { items: [], no_hp: this.d.no_hp, nama: this.d.nama };
     this.simpan();
   },
   tambah: function (m) {
@@ -282,8 +282,12 @@ Router.daftar('keranjang', {
     ctx.el.className = 'isi-hal plg';
     ctx.el.innerHTML = html;
 
+    var pelDikenal = null;       // hasil pengecekan nomor HP terakhir
+
     function simpanField() {
       k.no_hp = ctx.el.querySelector('#f-hp').value.trim();
+      var nm = ctx.el.querySelector('#f-nama');
+      if (nm) k.nama = nm.value.trim();
       Keranjang.simpan();
     }
 
@@ -298,15 +302,26 @@ Router.daftar('keranjang', {
       if (hp.length < 9) { kotak.innerHTML = ''; return; }
       Q('promo.kartu', { slug: SLUG, no_hp: hp }, { ttl: 15000 }).then(function (p) {
         if (ctx.basi() || !p) return;
+        pelDikenal = p;
+
         if (!p.ditemukan) {
-          kotak.innerHTML = '<div class="bantuan mt8">' + ikon('cup', 13) +
-            ' Nomor baru — kartu promo dibuat otomatis setelah pesanan selesai.</div>';
+          // Pertama kali memesan: minta nama sekali saja.
+          kotak.innerHTML = '<div class="grup mt16" style="margin-bottom:0">' +
+            '<label class="label" for="f-nama">Nama Anda <span class="wajib">*</span></label>' +
+            '<input class="input" id="f-nama" placeholder="Masukkan nama Anda" value="' +
+              esc(k.nama) + '" autocomplete="name">' +
+            '<div class="bantuan">Nomor ini baru pertama kali memesan. Pembelian berikutnya ' +
+            'cukup nomor HP saja.</div></div>';
           return;
         }
+
+        // Sudah terdaftar: nama diambil dari kartu promo, bukan dari isian lama.
+        if (k.nama) { k.nama = ''; Keranjang.simpan(); }
+
         var v = (p.voucher || []).length;
         kotak.innerHTML = v > 0
           ? '<div class="promo-sorot mt16" style="margin-bottom:0">' + ikon('gift', 20) +
-            '<div class="tx">Anda punya ' + v + ' gelas gratis!</div>' +
+            '<div class="tx">Halo ' + esc(p.nama) + ', Anda punya ' + v + ' gelas gratis!</div>' +
             '<span class="kecil redup-tx">Tunjukkan ke kasir</span></div>'
           : '<div class="bantuan mt8">' + ikon('cup', 13) + ' Halo ' + esc(p.nama) +
             ' — kartu promo Anda: ' + p.cup + ' dari ' + p.syarat + ' cup</div>';
@@ -321,6 +336,11 @@ Router.daftar('keranjang', {
         toast('Masukkan nomor HP Anda dulu.', 'bad');
         return ctx.el.querySelector('#f-hp').focus();
       }
+      if (pelDikenal && !pelDikenal.ditemukan && !k.nama) {
+        toast('Isi nama Anda dulu.', 'bad');
+        var elNama = ctx.el.querySelector('#f-nama');
+        return elNama && elNama.focus();
+      }
 
       btn.disabled = true;
       btn.innerHTML = '<span class="putar" style="width:18px;height:18px;border-width:2px"></span> Mengirim…';
@@ -328,6 +348,7 @@ Router.daftar('keranjang', {
       T('pesanan.buat', {
         slug: SLUG,
         no_hp: k.no_hp,
+        nama: k.nama,
         token_idem: 'plg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
         items: k.items.map(function (i) { return { menu_id: i.menu_id, jumlah: i.jumlah }; })
       }).then(function (r) {
@@ -339,6 +360,10 @@ Router.daftar('keranjang', {
         btn.textContent = 'Kirim Pesanan';
         // Isi keranjang sengaja TIDAK dihapus agar pelanggan bisa mencoba lagi
         toast(er.message, 'bad');
+        if (er.code === 'BUTUH_NAMA') {
+          pelDikenal = { ditemukan: false };
+          Router.tampilkan(true, true);
+        }
       });
     });
 
@@ -391,8 +416,8 @@ Router.daftar('konfirmasi', {
         '<div class="kecil redup-tx">Cup bertambah setelah pesanan dibayar di kasir.</div>' +
       '</div>' : '') +
 
-      '<a class="btn btn-utama btn-penuh btn-besar mb8" href="#/lacak?q=' + encodeURIComponent(r.no_pesanan) + '">Lacak Pesanan</a>' +
-      '<a class="btn btn-kedua btn-penuh" href="#/menu">Pesan Lagi</a>' +
+      '<a class="btn btn-utama btn-penuh btn-besar mb8" href="#/menu">Pesan Lagi</a>' +
+      '<a class="btn btn-kedua btn-penuh" href="#/promo">Lihat Kartu Promo</a>' +
       '</div>';
 
     ctx.on('[data-salin]', 'click', function (e, t) { salin(t.getAttribute('data-salin')); });
@@ -400,118 +425,6 @@ Router.daftar('konfirmasi', {
   }
 });
 
-function barisCup(terisi, syarat) {
-  var s = '', n = Math.max(syarat || 10, 1);
-  for (var i = 0; i < n; i++) {
-    s += '<div class="cup' + (i < terisi ? ' isi' : '') + '">' + ikon('cup', 18) + '</div>';
-  }
-  return s;
-}
-
-/* ==========================================================================
-   LACAK PESANAN
-   ========================================================================== */
-Router.daftar('lacak', {
-  judul: 'Lacak Pesanan',
-  publik: true,
-
-  render: function (ctx) {
-    var q = ctx.q.q || ctx.st.q || '';
-
-    function gambar(hasil) {
-      var html = bilahAtasPlg('Lacak Pesanan') + '<div style="padding:0 16px 24px">' +
-        '<div class="grup"><label class="label" for="f-q">Nomor Pesanan atau Nomor HP</label>' +
-          '<div class="rata"><input class="input" id="f-q" value="' + esc(q) + '" placeholder="041226-017">' +
-          '<button class="btn btn-utama" id="cari">Cari</button></div></div>';
-
-      if (hasil === null) {
-        html += '<div class="mt24">' + skeleton(1, 160) + '</div>';
-      } else if (!hasil.length) {
-        html += kosong('search', 'Pesanan tidak ditemukan',
-          'Periksa kembali nomor pesanan atau nomor HP Anda.',
-          '<a class="btn btn-kedua" href="#/menu">Lihat Menu</a>');
-      } else {
-        html += hasil.map(kartuLacak).join('');
-      }
-      html += '</div>';
-      ctx.el.className = 'isi-hal plg';
-      ctx.el.innerHTML = html;
-
-      ctx.on('#cari', 'click', function () {
-        var v = ctx.el.querySelector('#f-q').value.trim();
-        if (!v) return;
-        ctx.st.q = v;
-        Router.ganti('lacak', { q: v });
-      });
-      ctx.on('#f-q', 'keydown', function (e) { if (e.key === 'Enter') ctx.el.querySelector('#cari').click(); });
-      ctx.pasang();
-    }
-
-    if (!q) { gambar([]); return; }
-
-    return Q('pesanan.lacak', { slug: SLUG, q: q }, { ttl: 10000 }).then(function (h) {
-      if (ctx.basi()) return;
-      gambar(h || []);
-      // Segarkan berkala selama halaman terbuka
-      if (CFG.REFRESH_LACAK_MS) {
-        ctx.nanti(function () {
-          var timer = setInterval(function () {
-            if (Router.kini !== 'lacak' || document.hidden) return;
-            Q('pesanan.lacak', { slug: SLUG, q: q }, { paksa: true }).catch(function () {});
-          }, CFG.REFRESH_LACAK_MS);
-          window.addEventListener('hashchange', function stop() {
-            clearInterval(timer);
-            window.removeEventListener('hashchange', stop);
-          });
-        });
-      }
-    }).catch(function (e) {
-      if (ctx.basi()) return;
-      gambar([]);
-      toast(e.message, 'bad');
-    });
-  }
-});
-
-function kartuLacak(o) {
-  // Alur satu langkah: pelanggan memesan → kasir menerima & dibayar → selesai.
-  var urut = [['BARU', 'Menunggu Kasir'], ['SELESAI', 'Selesai']],
-      idx = o.status_pesanan === 'SELESAI' ? 1 : 0;
-
-  var html = '<div class="kartu kartu-pad mb16" style="border-width:1.5px;border-color:var(--espresso)">' +
-    '<div class="antara"><div><div class="kecil redup-tx">Nomor Pesanan</div>' +
-      '<div class="mono tebal" style="font-size:19px">' + esc(o.no_pesanan) + '</div></div>' +
-      lencana(o.status_pesanan) + '</div>' +
-    '<div class="antara kecil redup-tx mt8"><span>' + esc(tglJam(o.tgl_pesan)) + '</span>' +
-      lencana(o.kanal) + '</div>' +
-    '<hr class="pk-garis">' +
-    o.items.map(function (i) {
-      return '<div class="pk-item"><span>' + i.jumlah + '× ' + esc(i.nama) +
-        (i.gratis ? ' <span class="lencana l-promo">Gratis</span>' : '') + '</span>' +
-        '<span class="num">' + (i.gratis ? 'Rp 0' : rp(i.subtotal)) + '</span></div>';
-    }).join('') +
-    '<hr class="pk-garis">' +
-    '<div class="antara"><div><div class="kecil redup-tx">Total Pembayaran</div>' +
-      '<div class="tebal num" style="font-size:18px">' + rp(o.total) + '</div></div>' +
-      lencana(o.status_bayar) + '</div>';
-
-  if (o.status_pesanan === 'DIBATALKAN') {
-    html += '<div class="spanduk spanduk-bad mt16" style="margin-bottom:0">' + ikon('info', 18) +
-      '<div class="spanduk-isi">Alasan: ' + esc(o.alasan_batal || '-') + '</div></div>';
-  } else {
-    html += '<div class="langkah mt16">' + urut.map(function (s, i) {
-      var kelas = i < idx ? 'lewat' : (i === idx ? 'kini' : '');
-      return '<div class="nd ' + kelas + '"><div class="bulat">' +
-        (i <= idx && idx === 1 ? ikon('check', 14) :
-          '<span style="width:8px;height:8px;border-radius:50%;background:' +
-          (i === idx ? 'var(--terracotta)' : 'var(--sand)') + '"></span>') +
-        '</div><div class="lb">' + esc(s[1]) + '</div></div>';
-    }).join('') + '</div>' +
-    '<div class="tengah kecil redup-tx mt8">' + ikon('refresh', 13) + ' Diperbarui otomatis tiap 30 detik</div>';
-  }
-
-  return html + '</div>';
-}
 
 /* ==========================================================================
    KARTU PROMO SAYA

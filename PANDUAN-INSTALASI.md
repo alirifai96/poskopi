@@ -1,0 +1,386 @@
+# PANDUAN INSTALASI — KOPI POS SaaS
+
+Aplikasi ini punya dua bagian yang dipasang terpisah:
+
+| Bagian | Isi | Dipasang di |
+|---|---|---|
+| **Backend** | 6 berkas `.gs` | Google Apps Script |
+| **Frontend** | `index.html`, `css/`, `js/` | GitHub Pages |
+
+Kerjakan **Bagian A dulu sampai selesai**, baru Bagian B. Bagian B butuh satu URL
+yang baru muncul di akhir Bagian A.
+
+---
+
+## BAGIAN A — BACKEND (Google Apps Script)
+
+### A1. Buat proyek Apps Script
+
+1. Buka <https://script.google.com> dengan akun Google yang akan menjadi **pemilik sistem**.
+   Sebaiknya pakai akun khusus, bukan akun pribadi — seluruh spreadsheet dan folder
+   akan tersimpan di Drive akun ini.
+2. Klik **New project**.
+3. Beri nama proyek: **KOPI POS SaaS**.
+
+### A2. Salin keenam berkas backend
+
+Di panel kiri editor Apps Script ada daftar berkas. Berkas bawaan bernama `Code.gs`.
+
+1. Klik `Code.gs`, hapus seluruh isinya, lalu tempel isi **Kode.gs**.
+   Ganti namanya menjadi `Kode` (klik ⋮ di sebelah nama berkas → Rename).
+2. Tambahkan lima berkas lain dengan tombol **+** → **Script**, satu per satu:
+
+   | Nama berkas yang dibuat | Isi yang ditempel |
+   |---|---|
+   | `Auth` | Auth.gs |
+   | `Aksi_Kedai` | Aksi_Kedai.gs |
+   | `Aksi_Pemilik` | Aksi_Pemilik.gs |
+   | `Aksi_Admin` | Aksi_Admin.gs |
+   | `Setup` | Setup.gs |
+
+   > Apps Script menambahkan akhiran `.gs` sendiri — cukup ketik namanya saja.
+
+3. Klik ikon **Save** (💾).
+
+### A3. Ganti email dan kata sandi admin
+
+Buka berkas **Setup**, cari dua baris di bagian paling atas:
+
+```javascript
+var ADMIN_EMAIL = 'admin@kopipos.id';
+var ADMIN_SANDI = 'GantiSandiIni2026!';
+```
+
+Ganti dengan email dan kata sandi Anda sendiri. Ini akan menjadi akun **Super Admin**
+pertama. Simpan.
+
+### A4. Jalankan setup — HANYA SEKALI
+
+1. Di bagian atas editor ada dropdown nama fungsi. Pilih **`setupAwal`**.
+2. Klik **▶ Run**.
+3. Google akan meminta izin:
+   - Klik **Review permissions** → pilih akun Anda
+   - Muncul peringatan "Google hasn't verified this app" → klik **Advanced** →
+     **Go to KOPI POS SaaS (unsafe)**. Ini normal untuk skrip buatan sendiri.
+   - Klik **Allow**.
+4. Tunggu sampai selesai (sekitar 15–30 detik), lalu buka **Execution log** di bawah.
+
+Anda akan melihat:
+
+```
+✅ SETUP SELESAI
+   Spreadsheet master : https://docs.google.com/...
+   Folder Drive       : https://drive.google.com/...
+   Akun Super Admin   : email-anda@...
+```
+
+> ⚠️ **Jangan jalankan `setupAwal` lebih dari sekali.** Menjalankannya dua kali membuat
+> folder dan spreadsheet kembar. Kalau terlanjur, hapus manual folder "KOPI POS SaaS"
+> di Drive dan hapus semua isi Script Properties, baru ulangi.
+
+### A5. Isi rekening sistem
+
+1. Klik ikon ⚙️ **Project Settings** di panel kiri.
+2. Scroll ke **Script Properties** → **Edit script properties**.
+3. Cari baris `REKENING_SISTEM`, ganti nilainya dengan rekening tujuan pembayaran
+   langganan Anda, contoh: `BCA · 1234567890 · a.n. Nama Anda`.
+4. **Save script properties**.
+
+### A6. (Opsional) Buat kedai contoh
+
+Kalau ingin langsung mencoba tanpa mengisi data manual:
+
+1. Pilih fungsi **`buatKedaiContoh`** → **▶ Run**.
+2. Cek Execution log — muncul kode kedai, tautan pesanan, dan login pemiliknya.
+
+Kedai contoh ini aman dihapus belakangan.
+
+### A7. Deploy sebagai Web App
+
+1. Klik **Deploy** (kanan atas) → **New deployment**.
+2. Klik ikon ⚙️ di sebelah "Select type" → pilih **Web app**.
+3. Isi:
+
+   | Kolom | Nilai |
+   |---|---|
+   | Description | `v1` |
+   | Execute as | **Me** |
+   | Who has access | **Anyone** |
+
+4. Klik **Deploy** → **Authorize access** bila diminta.
+5. **SALIN URL yang muncul.** Bentuknya:
+   `https://script.google.com/macros/s/AKfycb..../exec`
+
+   Simpan dulu di Notepad. URL ini dipakai di Bagian B.
+
+> **Kenapa "Anyone"?** Pelanggan memesan tanpa akun Google. Seluruh pengamanan ada di
+> dalam kode — setiap fungsi server memeriksa sesi, peran, dan keterkaitan kedai
+> sebagai baris pertamanya.
+
+### A8. Periksa hasilnya
+
+Pilih fungsi **`periksaLingkungan`** → **▶ Run** → buka Execution log.
+Harus muncul `✅ Spreadsheet master OK` beserta daftar tab dan jumlah pemicu.
+
+---
+
+## BAGIAN B — FRONTEND (GitHub Pages)
+
+### B1. Ekstrak dan isi konfigurasi
+
+1. Unduh `kopi-pos-frontend.zip`, lalu **ekstrak** ke folder yang mudah ditemukan,
+   misalnya `Documents\kopi-pos`.
+2. Folder hasil ekstraksi itulah **folder kerja Anda**. Isinya harus langsung terlihat:
+
+   ```
+   index.html      ← harus ada di sini, bukan di dalam subfolder
+   README.md
+   PANDUAN-INSTALASI.md
+   css/
+   js/
+   ```
+
+3. Buka `js/config.js` dengan Notepad atau editor teks apa pun.
+4. Ganti baris ini:
+
+   ```javascript
+   GAS_API_URL: 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOY_ANDA/exec',
+   ```
+
+   dengan URL `/exec` yang Anda salin di langkah A7. Simpan.
+
+> Kalau langkah ini dilewati, situs akan tampil tapi menampilkan pesan
+> "Alamat API belum diisi".
+
+### B2. Pasang Git
+
+**Windows:** unduh dari <https://git-scm.com/download/win>, install dengan pengaturan
+bawaan. Setelah itu buka **PowerShell** dari Start Menu.
+
+**Mac:** buka Terminal, ketik `git --version`. Kalau belum ada, macOS menawarkan
+instalasi otomatis.
+
+Verifikasi:
+
+```bash
+git --version
+```
+
+### B3. Setel identitas Git (sekali seumur hidup komputer)
+
+```bash
+git config --global user.name "Nama Anda"
+git config --global user.email "email@akun-github-anda.com"
+```
+
+`user.name` bebas — hanya label di riwayat. `user.email` sebaiknya sama dengan email
+akun GitHub agar riwayat terhubung ke profil Anda.
+
+### B4. Buat repository di GitHub
+
+1. Daftar/masuk di <https://github.com>.
+2. Klik **+** (kanan atas) → **New repository**.
+3. Isi nama, misalnya `kopi-pos`.
+4. Pilih **Public** — GitHub Pages gratis hanya untuk repository publik. Ini aman,
+   karena berkas frontend tidak memuat kata sandi apa pun, hanya alamat API yang
+   memang bersifat publik.
+5. **JANGAN** centang "Add a README file", `.gitignore`, atau license.
+6. Klik **Create repository**. Biarkan halaman instruksi yang muncul tetap terbuka.
+
+### B5. Masuk ke folder kerja dan periksa isinya
+
+Buka folder hasil ekstraksi di File Explorer, klik address bar, ketik `powershell`,
+lalu Enter — PowerShell langsung terbuka di folder itu.
+
+Periksa isinya:
+
+```powershell
+dir
+```
+
+**Yang wajib terlihat:** `index.html`, folder `css`, folder `js`.
+
+> ⚠️ Kalau yang muncul justru folder `frontend` atau `backend`, Anda berada satu level
+> terlalu tinggi. Ketik `cd frontend` dulu. **Jangan lanjut sebelum `index.html`
+> terlihat** — Git akan menerima folder yang salah tanpa protes sedikit pun, dan
+> hasilnya situs 404 meski semua perintah sukses.
+
+### B6. Unggah pertama kali
+
+Jalankan satu per satu:
+
+```bash
+git init
+```
+```bash
+git add .
+```
+> Ada **titik** di akhir — artinya "semua berkas di folder ini". Tanpa titik, tidak ada
+> yang ditambahkan.
+
+```bash
+git commit -m "Upload pertama"
+```
+```bash
+git branch -M main
+```
+```bash
+git remote add origin https://github.com/USERNAME/NAMA-REPO.git
+```
+> Ganti `USERNAME` dan `NAMA-REPO` dengan milik Anda.
+
+```bash
+git push -u origin main
+```
+
+Saat diminta:
+- **Username:** username GitHub Anda
+- **Password:** **Personal Access Token**, bukan kata sandi akun
+
+> 💡 Saat mengetik atau menempel token, **layar tidak menampilkan apa pun** — tidak ada
+> bintang, tidak ada karakter. Ini normal. Tempel lalu tekan Enter.
+
+Tanda berhasil: muncul `Writing objects: 100%` dan `* [new branch] main -> main`.
+
+### B7. Kalau muncul "Password authentication is not supported"
+
+GitHub tidak lagi menerima kata sandi akun untuk `git push`. Buat token:
+
+1. Buka <https://github.com/settings/tokens>
+2. **Generate new token** → **Generate new token (classic)**
+3. Isi:
+   - **Note:** `git-push-token`
+   - **Expiration:** 90 days (atau No expiration)
+   - **Centang scope:** ✅ **repo**
+4. **Generate token** → **salin token** (`ghp_…`). Token hanya tampil sekali — simpan
+   dulu di Notepad.
+5. Ulangi `git push -u origin main`, tempel token sebagai password.
+
+Kalau terlalu rumit, alternatifnya **GitHub Desktop** (<https://desktop.github.com>):
+login lewat browser → **Add Local Repository** → pilih folder → **Publish repository**.
+
+### B8. Aktifkan GitHub Pages
+
+1. Buka repo Anda di github.com. Pastikan **`index.html` terlihat di root**, dan ada
+   folder `css/` serta `js/` (bukan berkas CSS/JS berserakan di root).
+2. **Settings** (tab paling kanan) → **Pages** (sidebar kiri).
+3. Isi:
+
+   | Kolom | Nilai |
+   |---|---|
+   | Source | **Deploy from a branch** |
+   | Branch | **main** · **/ (root)** |
+   | Enforce HTTPS | ✅ wajib dicentang |
+
+4. **Save**. Tunggu 1–2 menit, refresh halaman. Muncul:
+   *"Your site is live at https://USERNAME.github.io/NAMA-REPO/"*
+
+### B9. Uji
+
+1. Buka URL tersebut → muncul halaman **Masuk**.
+2. Masuk dengan email dan kata sandi Super Admin (yang Anda isi di langkah A3).
+3. Buka **Kelola Kedai** → **Daftarkan Kedai Baru**. Catat kredensial pemilik yang
+   ditampilkan di akhir — sistem tidak mengirim email.
+4. Keluar, lalu masuk sebagai pemilik kedai. Isi menu di **Menu & Kategori**.
+5. Buat akun kasir di **Akun Kasir**.
+6. Buka tautan pelanggan: `https://USERNAME.github.io/NAMA-REPO/?kedai=<slug>`
+
+---
+
+## Cara memperbarui nanti
+
+### Mengubah frontend
+
+Setelah mengubah berkas apa pun di folder kerja:
+
+```bash
+git add .
+git commit -m "Deskripsi singkat perubahan"
+git push
+```
+
+GitHub Pages membangun ulang dalam 1–2 menit. Kalau halaman masih versi lama, itu
+cache peramban — tekan **Ctrl+Shift+R**, atau buka di jendela Incognito.
+
+### Mengubah backend
+
+Setelah mengedit berkas `.gs` di Apps Script:
+
+1. **Deploy** → **Manage deployments**
+2. Klik ✏️ (edit) pada deployment yang ada
+3. **Version** → **New version** → **Deploy**
+
+> ⚠️ Kalau Anda membuat *New deployment* alih-alih versi baru, URL `/exec` akan berubah
+> dan frontend perlu diperbarui juga. Lebih aman selalu pakai **New version**.
+
+---
+
+## Troubleshooting
+
+| Yang terlihat | Penyebab | Solusi |
+|---|---|---|
+| Halaman 404 di GitHub Pages | `index.html` tidak di root repo | Buka repo di browser. Kalau yang terlihat folder `frontend/`, lihat **Perbaikan: salah folder** di bawah |
+| Halaman tampil tanpa warna/layout | Folder `css/` dan `js/` tidak terbawa | Pastikan struktur folder utuh, lalu push ulang |
+| "Alamat API belum diisi" | `js/config.js` belum diedit | Isi `GAS_API_URL`, lalu `git add . && git commit -m "fix config" && git push` |
+| "Respons bukan JSON" | Deployment bukan Web App, atau akses bukan "Anyone" | Ulangi langkah A7 dengan pengaturan yang benar |
+| "Tidak dapat terhubung ke server" | URL `/exec` salah, atau tidak ada internet | Periksa URL di `js/config.js`, bandingkan dengan Apps Script |
+| Login gagal terus padahal sandi benar | `setupAwal` dijalankan dua kali → SALT berubah | Jalankan `periksaLingkungan`. Bila perlu, reset dan ulangi setup dari nol |
+| `fatal: not a git repository` | Belum `git init`, atau salah folder | `dir` dulu, pastikan `index.html` terlihat |
+| `remote origin already exists` | `git remote add` sudah pernah jalan | Lewati. Kalau URL salah: `git remote set-url origin <url>` |
+| `src refspec main does not match any` | Belum ada commit | `git add .` lalu `git commit -m "Upload pertama"` |
+| `LF will be replaced by CRLF` | Perbedaan format baris Windows/Linux | Abaikan — ini peringatan, bukan error |
+| Data di aplikasi tidak berubah padahal Sheets sudah diedit manual | Cache server | Jalankan fungsi `bersihkanCache` di Apps Script, atau tunggu maksimal 1 jam |
+
+### Perbaikan: salah folder yang di-push
+
+Gejalanya: situs 404, semua perintah git sukses tanpa error, dan di halaman repo
+GitHub yang terlihat di root adalah **folder** (`frontend/`, `backend/`), bukan
+`index.html`.
+
+Tidak perlu menghapus repository. Push ulang dari folder yang benar:
+
+```powershell
+cd "C:\path\ke\folder\frontend"
+```
+```powershell
+dir
+```
+> Wajib terlihat `index.html`, `css`, `js`. Jangan lanjut sebelum itu.
+
+```bash
+git init
+git add .
+git commit -m "Fix: push dari folder frontend"
+git branch -M main
+git remote add origin https://github.com/USERNAME/NAMA-REPO.git
+git push -u origin main --force
+```
+
+`--force` menimpa isi repository dengan versi lokal. Aman di sini karena isi lama
+memang struktur yang salah.
+
+---
+
+## Istilah
+
+- **Repository (repo)** — folder proyek di GitHub, seperti Google Drive-nya programmer
+- **Commit** — menyimpan perubahan dengan catatan singkat; riwayatnya tercatat
+- **Push** — mengirim commit dari komputer ke GitHub
+- **Branch** — cabang proyek; yang dipakai di sini `main`
+- **Personal Access Token** — "kata sandi khusus" GitHub untuk operasi Git lewat terminal
+- **Deployment** — versi Apps Script yang bisa diakses lewat URL
+- **Slug** — pengenal kedai di URL, misalnya `kopi-senja`
+
+---
+
+## Pemeliharaan rutin
+
+| Kapan | Apa |
+|---|---|
+| Setiap hari, otomatis | Pemicu `pemicuHarian` menerbitkan tagihan dan memindahkan status kedai |
+| Setelah mengedit Sheets langsung | Jalankan `bersihkanCache` agar perubahan langsung terbaca |
+| Berkala (opsional) | Jalankan `cadanganHarian` untuk menyalin semua spreadsheet ke folder cadangan |
+| Sebelum menambah kedai ke-6 dan seterusnya | Perhatikan kuota Apps Script akun Anda (eksekusi harian, waktu pemicu) |
+
+Akun Google gratis punya kuota pemicu sekitar 90 menit per hari. Untuk 5 kedai,
+pemakaian normal jauh di bawah itu.

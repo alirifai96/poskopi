@@ -1,0 +1,28 @@
+/* ==========================================================================
+   KOPI POS SaaS — Konfigurasi frontend
+   --------------------------------------------------------------------------
+   ISI SATU BARIS DI BAWAH INI sebelum push ke GitHub Pages.
+   Salin URL yang berakhiran /exec dari Apps Script:
+   Deploy → New deployment → Web app → Execute as: Me · Who has access: Anyone
+   ========================================================================== */
+
+window.CONFIG = {
+
+  // ⬇️ WAJIB DIISI — tanpa ini aplikasi tidak bisa memuat data apa pun
+  GAS_API_URL: 'https://script.google.com/macros/s/AKfycbwkTlY01TEW5mnqW5cwSbyfHiVViIlvxo2pp8OVmJZKhob4UUu-MyI7nDWg-XxNaV4g9Q/exec',
+
+  // Versi aset, naikkan setiap rilis agar cache peramban diperbarui
+  VERSI: '1.0.0',
+
+  // Nama yang tampil di judul tab dan layar masuk
+  NAMA_APP: 'KOPI POS',
+
+  // Berapa lama data dianggap masih segar sebelum disegarkan di latar (ms)
+  SEGAR_MS: 30000,
+
+  // Penyegaran otomatis antrean kasir (ms). 0 = matikan.
+  REFRESH_KASIR_MS: 20000,
+
+  // Penyegaran otomatis halaman lacak pesanan pelanggan (ms)
+  REFRESH_LACAK_MS: 30000
+};

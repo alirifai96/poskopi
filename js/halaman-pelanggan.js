@@ -7,7 +7,7 @@ var SLUG = '';   // diisi app.js dari ?kedai=...
 
 /* ---------- Keranjang (disimpan per kedai, bertahan bila tab tertutup) ---------- */
 var Keranjang = {
-  d: { items: [], layanan: 'TAKE_AWAY', nama: '', no_hp: '', catatan: '' },
+  d: { items: [], no_hp: '' },
 
   muat: function () {
     try {
@@ -21,7 +21,7 @@ var Keranjang = {
     try { sessionStorage.setItem('krj_' + SLUG, JSON.stringify(this.d)); } catch (e) {}
   },
   kosongkan: function () {
-    this.d = { items: [], layanan: 'TAKE_AWAY', nama: this.d.nama, no_hp: this.d.no_hp, catatan: '' };
+    this.d = { items: [], no_hp: this.d.no_hp };
     this.simpan();
   },
   tambah: function (m) {
@@ -215,13 +215,6 @@ Router.daftar('keranjang', {
         '</div>';
     }).join('') + '</div>';
 
-    // Jenis layanan
-    html += '<h3 class="mb8">Jenis Layanan</h3><div class="chip-baris mb24">' +
-      [['DINE_IN', 'Makan di Tempat'], ['TAKE_AWAY', 'Bawa Pulang'], ['AMBIL_SENDIRI', 'Ambil Sendiri']]
-        .map(function (x) {
-          return '<button class="chip' + (k.layanan === x[0] ? ' pilih' : '') + '" data-layanan="' + x[0] + '">' + x[1] + '</button>';
-        }).join('') + '</div>';
-
     // Satu-satunya yang diisi pelanggan: nomor HP, untuk kartu promo
     html += '<div class="kartu kartu-pad mb16">' +
         '<h3 class="mb8">Nomor HP</h3>' +
@@ -253,7 +246,6 @@ Router.daftar('keranjang', {
     ctx.on('[data-buang]', 'click', function (e, t) { simpanField(); Keranjang.buang(t.getAttribute('data-buang')); Router.tampilkan(true, true); });
     ctx.on('[data-kurang]', 'click', function (e, t) { simpanField(); Keranjang.ubah(t.getAttribute('data-kurang'), -1); Router.tampilkan(true, true); });
     ctx.on('[data-tambah2]', 'click', function (e, t) { simpanField(); Keranjang.ubah(t.getAttribute('data-tambah2'), 1); Router.tampilkan(true, true); });
-    ctx.on('[data-layanan]', 'click', function (e, t) { simpanField(); k.layanan = t.getAttribute('data-layanan'); Keranjang.simpan(); Router.tampilkan(true, true); });
 
     // Cek kartu promo saat nomor HP selesai diketik
     var cekPromo = debounce(function () {
@@ -292,7 +284,6 @@ Router.daftar('keranjang', {
       T('pesanan.buat', {
         slug: SLUG,
         no_hp: k.no_hp,
-        jenis_layanan: k.layanan,
         token_idem: 'plg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
         items: k.items.map(function (i) { return { menu_id: i.menu_id, jumlah: i.jumlah }; })
       }).then(function (r) {

@@ -118,7 +118,7 @@ function kartuPesananKasir(o) {
     '<div class="pk-atas"><span class="pk-no mono">' + esc(o.no_pesanan) + '</span>' +
       lencana(o.status_pesanan, o.status_pesanan === 'BARU' ? 'Menunggu' : null) + '</div>' +
     '<div class="pk-meta"><span>' + esc(jam(o.tgl_pesan)) + '</span>' +
-      lencana(o.kanal) + lencana(o.jenis_layanan) + '</div>' +
+      lencana(o.kanal) + '</div>' +
     '<div class="kecil">' + esc(o.nama || 'Pelanggan') +
       (o.no_hp ? ' · <span class="mono">' + esc(hpTampil(o.no_hp)) + '</span>' : '') + '</div>' +
     '<hr class="pk-garis">' +
@@ -634,7 +634,6 @@ Router.daftar('pos', {
         T('kasir.pos.simpan', {
           no_hp: POS.pelanggan ? POS.pelanggan.no_hp : '',
           nama: POS.pelanggan && POS.pelanggan.nama ? POS.pelanggan.nama : '',
-          jenis_layanan: 'DINE_IN',
           metode_bayar: POS.metode,
           uang_diterima: POS.uang,
           diskon_manual: POS.diskon,

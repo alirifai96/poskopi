@@ -219,8 +219,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   transition: all .15s; white-space: nowrap;
 }
 .chip:hover { color: var(--cocoa); }
-.chip.pilih { background: rgba(194,102,60,.1); border-color: var(--terracotta); color: var(--terracotta-h); font-weight: 600; }
-.chip-gelap.pilih { background: var(--espresso); border-color: var(--espresso); color: #fff; }
+/* Penanda terpilih sengaja BUKAN `pilih`: `.pilih` adalah kelas elemen
+   <select> (width:100%, min-height:44px). Chip yang memakainya akan melar
+   selebar barisnya. */
+.chip.terpilih { background: rgba(194,102,60,.1); border-color: var(--terracotta); color: var(--terracotta-h); font-weight: 600; }
+.chip-gelap.terpilih { background: var(--espresso); border-color: var(--espresso); color: #fff; }
 
 /* Kartu radio */
 .radio-kartu {
@@ -230,10 +233,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   transition: border-color .15s, box-shadow .15s;
 }
 .radio-kartu:hover { border-color: var(--kabur); }
-.radio-kartu.pilih { border: 1.5px solid var(--terracotta); box-shadow: 0 0 0 3px rgba(194,102,60,.1); }
+.radio-kartu.terpilih { border: 1.5px solid var(--terracotta); box-shadow: 0 0 0 3px rgba(194,102,60,.1); }
 .radio-bulat { width: 22px; height: 22px; flex: none; border: 1.5px solid var(--sand); border-radius: 50%; position: relative; }
-.radio-kartu.pilih .radio-bulat { border-color: var(--terracotta); }
-.radio-kartu.pilih .radio-bulat::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--terracotta); }
+.radio-kartu.terpilih .radio-bulat { border-color: var(--terracotta); }
+.radio-kartu.terpilih .radio-bulat::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--terracotta); }
 .radio-judul { font-weight: 600; font-size: 15px; }
 .radio-ket { font-size: 13px; color: var(--driftwood); }
 
@@ -625,6 +628,19 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 .petak .ph { font-size: 14px; font-weight: 700; color: var(--driftwood); }
 .petak.mati { background: var(--oat); opacity: .55; cursor: not-allowed; }
 .petak-jml { background: var(--terracotta); color: #fff; font-size: 12px; font-weight: 700; border-radius: var(--r-pill); padding: 1px 8px; }
+/* Foto produk di petak Kasir Cepat. Tinggi dipatok piksel (bukan aspect-ratio)
+   supaya semua petak sebaris rata dan tidak bergantung lebar track grid. */
+.petak-foto {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 94px; flex: none; margin-bottom: 10px;
+  border-radius: 10px; overflow: hidden;
+  background: var(--oat); color: var(--sand);
+}
+.petak-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.petak.mati .petak-foto img { filter: grayscale(1); }
+@media (max-width: 900px) {
+  .petak-foto { height: 78px; }
+}
 
 .pos-bagian { padding: 16px; border-bottom: 1px solid var(--sand); flex: none; }
 /* flex:0 0 auto — daftar item memakai tinggi ALAMINYA dan panel yang digulir.

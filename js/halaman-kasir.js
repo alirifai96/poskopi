@@ -30,7 +30,7 @@ Router.daftar('antrean', {
       var html = '<div class="antara mb16">' +
           '<div class="chip-baris">' + chips.map(function (c) {
             var n = c[0] === 'SEMUA' ? d.pesanan.length : (d.ringkas[c[0].toLowerCase()] || 0);
-            return '<button class="chip chip-gelap' + (saring === c[0] ? ' pilih' : '') +
+            return '<button class="chip chip-gelap' + (saring === c[0] ? ' terpilih' : '') +
               '" data-saring="' + c[0] + '">' + c[1] + (n ? ' <b>' + n + '</b>' : '') + '</button>';
           }).join('') + '</div>' +
           '<span class="pil">' + ikon('refresh', 14) + '<span id="umur">baru saja</span></span>' +
@@ -296,7 +296,7 @@ function modalBayar(o, bayarInfo) {
       '<label class="label">Cara Pembayaran</label>' +
       '<div class="chip-baris mb16" id="mb-metode">' +
         ['TUNAI', 'TRANSFER', 'QRIS'].map(function (m, i) {
-          return '<button class="chip chip-gelap' + (i === 0 ? ' pilih' : '') +
+          return '<button class="chip chip-gelap' + (i === 0 ? ' terpilih' : '') +
             '" data-m="' + m + '">' + labelStatus(m) + '</button>';
         }).join('') + '</div>' +
       '<div id="mb-panel">' + panelUang() + '</div>',
@@ -325,7 +325,7 @@ function modalBayar(o, bayarInfo) {
           metode = m.getAttribute('data-m');
           uang = 0;
           Array.prototype.forEach.call(lap.querySelectorAll('[data-m]'), function (c) {
-            c.classList.toggle('pilih', c === m);
+            c.classList.toggle('terpilih', c === m);
           });
           gambarPanel();
           return;
@@ -590,15 +590,19 @@ Router.daftar('pos', {
           '<div class="cari-bungkus mb16">' + ikon('search', 18) +
             '<input class="input" id="pos-cari" placeholder="Cari menu…" value="' + esc(ctx.st.cari || '') + '"></div>' +
           '<div class="chip-baris">' +
-            '<button class="chip chip-gelap' + (kat === 'semua' ? ' pilih' : '') + '" data-kat="semua">Semua</button>' +
+            '<button class="chip chip-gelap' + (kat === 'semua' ? ' terpilih' : '') + '" data-kat="semua">Semua</button>' +
             d.kategori.map(function (c) {
-              return '<button class="chip chip-gelap' + (kat === c.id ? ' pilih' : '') +
+              return '<button class="chip chip-gelap' + (kat === c.id ? ' terpilih' : '') +
                 '" data-kat="' + esc(c.id) + '">' + esc(c.nama) + '</button>';
             }).join('') + '</div>' +
           '<div class="menu-petak" id="petak"></div>' +
         '</div>' +
         '<div class="pos-kanan">' + panelKanan() + '</div>' +
       '</div>';
+
+      // Kedai yang belum mengunggah foto sama sekali tidak perlu diberi deretan
+      // kotak kosong — petaknya dibiarkan ringkas seperti semula.
+      var adaFoto = d.menu.some(function (m) { return !!m.foto; });
 
       function gambarPetak() {
         var el = ctx.el.querySelector('#petak'),
@@ -607,10 +611,23 @@ Router.daftar('pos', {
           var n = POS.jumlahMenu(m.id);
           return '<button class="petak' + (m.habis ? ' mati' : (n ? ' ada' : '')) + '" data-menu="' + esc(m.id) + '"' +
             (m.habis ? ' disabled' : '') + '>' +
+            (adaFoto
+              ? '<span class="petak-foto">' +
+                  (m.foto ? '<img data-foto="' + esc(m.foto) + '" alt="">' : ikon('coffee', 26)) +
+                '</span>'
+              : '') +
             '<div class="antara"><span class="pn">' + esc(m.nama) + '</span>' +
             (m.habis ? '<span class="lencana l-bad">Habis</span>' : (n ? '<span class="petak-jml">' + n + '</span>' : '')) +
             '</div><span class="ph">' + rp(m.harga) + '</span></button>';
         }).join('') : kosong('search', 'Menu tidak ditemukan');
+
+        // Foto yang sudah pernah dimuat dipasang dari cache tanpa panggilan
+        // server, jadi mengetik di kotak cari tidak menarik ulang gambar.
+        if (adaFoto) {
+          muatFotoDalam(el, function (id) {
+            return T('file.lihat', { file_id: id }, { diam: true });
+          });
+        }
       }
       gambarPetak();
 
@@ -625,7 +642,7 @@ Router.daftar('pos', {
       ctx.on('[data-kat]', 'click', function (e, t) {
         kat = t.getAttribute('data-kat'); ctx.st.kat = kat;
         Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-kat]'), function (b) {
-          b.classList.toggle('pilih', b.getAttribute('data-kat') === kat);
+          b.classList.toggle('terpilih', b.getAttribute('data-kat') === kat);
         });
         gambarPetak();
       });

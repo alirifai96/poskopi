@@ -548,3 +548,42 @@ document.addEventListener('click', function (e) {
   // Kursor dikembalikan ke akhir teks supaya tidak melompat ke depan.
   try { var n = inp.value.length; inp.focus(); inp.setSelectionRange(n, n); } catch (x) {}
 });
+
+/* ---------- Pemuat foto dengan cache ----------
+   Dipakai halaman pelanggan DAN kasir cepat. Cache-nya wajib: petak menu
+   kasir digambar ulang setiap ketikan pencarian dan setiap item ditambah,
+   jadi tanpa cache setiap ketikan akan menarik ulang seluruh foto dari
+   server. _FOTO menyimpan hasilnya, _FOTO_JALAN mencegah satu berkas
+   diminta dua kali saat permintaannya masih berjalan. */
+var _FOTO = {}, _FOTO_JALAN = {};
+
+/**
+ * @param el     elemen induk yang memuat <img data-foto="FILE_ID">
+ * @param ambil  fungsi(fileId) -> Promise{ dataUrl }
+ */
+function muatFotoDalam(el, ambil) {
+  var daftar = el.querySelectorAll('img[data-foto]');
+  Array.prototype.forEach.call(daftar, function (img) {
+    var id = img.getAttribute('data-foto');
+    // Pakai atribut src, BUKAN properti img.src: untuk <img src=""> properti
+    // itu berisi URL dokumen (bukan string kosong), sehingga gambar terlewat.
+    if (!id || img.getAttribute('src')) return;
+    img.removeAttribute('data-foto');
+
+    if (_FOTO[id]) { img.src = _FOTO[id]; return; }      // sudah ada: 0 panggilan
+
+    if (!_FOTO_JALAN[id]) {
+      _FOTO_JALAN[id] = ambil(id).then(function (f) {
+        _FOTO[id] = f.dataUrl;
+        delete _FOTO_JALAN[id];
+        return f.dataUrl;
+      }, function (e) {
+        delete _FOTO_JALAN[id];
+        throw e;
+      });
+    }
+    _FOTO_JALAN[id]
+      .then(function (url) { img.src = url; })
+      .catch(function () { img.style.display = 'none'; });  // gagal foto tidak merusak halaman
+  });
+}

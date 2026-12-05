@@ -78,21 +78,13 @@ function barKeranjang() {
     '</div>';
 }
 
-/** Muat foto menu/logo ke elemen <img data-foto>.
+/** Foto menu & logo di halaman pelanggan.
     Memakai 'menu.foto' (publik, hanya melayani berkas milik kedai ini) —
     BUKAN 'file.lihat' yang menuntut peran dan membuat pengunjung terlempar
     ke halaman masuk. */
 function muatFoto(el) {
-  var daftar = el.querySelectorAll('img[data-foto]');
-  Array.prototype.forEach.call(daftar, function (img) {
-    var id = img.getAttribute('data-foto');
-    // Pakai atribut src, BUKAN properti img.src: untuk <img src=""> properti
-    // itu berisi URL dokumen (bukan string kosong), sehingga gambar terlewat.
-    if (!id || img.getAttribute('src')) return;
-    img.removeAttribute('data-foto');
-    T('menu.foto', { slug: SLUG, file_id: id }, { diam: true })
-      .then(function (f) { img.src = f.dataUrl; })
-      .catch(function () { img.style.display = 'none'; });   // gagal foto tidak merusak halaman
+  muatFotoDalam(el, function (id) {
+    return T('menu.foto', { slug: SLUG, file_id: id }, { diam: true });
   });
 }
 

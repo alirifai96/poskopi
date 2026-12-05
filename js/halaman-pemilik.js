@@ -702,7 +702,7 @@ Router.daftar('laporan', {
 
         '<div class="filter-bar">' +
           '<div class="chip-baris">' + presets.map(function (p) {
-            return '<button class="chip chip-gelap' + (preset === p[0] ? ' pilih' : '') +
+            return '<button class="chip chip-gelap' + (preset === p[0] ? ' terpilih' : '') +
               '" data-preset="' + p[0] + '">' + p[1] + '</button>';
           }).join('') + '</div>' +
           (preset === 'pilih'
@@ -884,7 +884,7 @@ Router.daftar('langganan', {
               '<div class="grup"><label class="label">Metode</label>' +
                 '<div class="chip-baris" id="lg-metode">' +
                   ['TRANSFER', 'QRIS', 'TUNAI'].map(function (m, i) {
-                    return '<button class="chip' + (i === 0 ? ' pilih' : '') + '" data-m="' + m + '">' + labelStatus(m) + '</button>';
+                    return '<button class="chip' + (i === 0 ? ' terpilih' : '') + '" data-m="' + m + '">' + labelStatus(m) + '</button>';
                   }).join('') + '</div></div>' +
               (d.rekening_sistem ? '<div class="ringkas-kotak mb16"><div class="kecil redup-tx mb8">Rekening tujuan</div>' +
                 '<div class="mono tebal">' + esc(d.rekening_sistem) + '</div>' +
@@ -922,7 +922,7 @@ Router.daftar('langganan', {
       ctx.on('#lg-metode .chip', 'click', function (e, t) {
         metode = t.getAttribute('data-m');
         Array.prototype.forEach.call(ctx.el.querySelectorAll('#lg-metode .chip'), function (c) {
-          c.classList.toggle('pilih', c === t);
+          c.classList.toggle('terpilih', c === t);
         });
       });
       ctx.on('[data-salin-rek]', 'click', function (e, t) { salin(t.getAttribute('data-salin-rek')); });

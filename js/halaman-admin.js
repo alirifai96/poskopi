@@ -289,7 +289,7 @@ Router.daftar('syskedai-baru', {
 
         '<div class="panel"><div class="panel-kepala"><h3>3 · Paket Langganan</h3></div><div class="panel-isi">' +
           '<div class="stat-grid" id="n-paket">' + aktif.map(function (p) {
-            return '<div class="radio-kartu' + (p.id === pilih.id ? ' pilih' : '') + '" data-paket="' + esc(p.id) + '" ' +
+            return '<div class="radio-kartu' + (p.id === pilih.id ? ' terpilih' : '') + '" data-paket="' + esc(p.id) + '" ' +
               'style="flex-direction:column;align-items:flex-start;gap:6px">' +
               '<div class="rata gap8"><div class="radio-bulat"></div><b>' + esc(p.nama) + '</b></div>' +
               '<div class="stat-nilai num" style="font-size:22px">' + rp(p.harga) + '</div>' +
@@ -309,7 +309,7 @@ Router.daftar('syskedai-baru', {
       ctx.on('[data-paket]', 'click', function (e, t) {
         paketTerpilih = t.getAttribute('data-paket');
         Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-paket]'), function (c) {
-          c.classList.toggle('pilih', c === t);
+          c.classList.toggle('terpilih', c === t);
         });
       });
 
@@ -540,7 +540,7 @@ Router.daftar('sysverif', {
         '<div class="chip-baris">' +
           [['MENUNGGU', 'Menunggu'], ['DISETUJUI', 'Disetujui'], ['DITOLAK', 'Ditolak'], ['SEMUA', 'Semua']]
             .map(function (f) {
-              return '<button class="chip chip-gelap' + (filter === f[0] ? ' pilih' : '') +
+              return '<button class="chip chip-gelap' + (filter === f[0] ? ' terpilih' : '') +
                 '" data-filter="' + f[0] + '">' + f[1] + '</button>';
             }).join('') + '</div></div>' +
 

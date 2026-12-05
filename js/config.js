@@ -12,7 +12,7 @@ window.CONFIG = {
   GAS_API_URL: 'https://script.google.com/macros/s/AKfycbwkTlY01TEW5mnqW5cwSbyfHiVViIlvxo2pp8OVmJZKhob4UUu-MyI7nDWg-XxNaV4g9Q/exec',
 
   // Versi aset, naikkan setiap rilis agar cache peramban diperbarui
-  VERSI: '1.0.3',
+  VERSI: '1.0.4',
 
   // Nama yang tampil di judul tab dan layar masuk
   NAMA_APP: 'POSKOPI',

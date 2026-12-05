@@ -10,6 +10,15 @@
 /* ==========================================================================
    KERANGKA
    ========================================================================== */
+function keluarAplikasi() {
+  konfirmasi({ judul: 'Keluar dari aplikasi?', ya: 'Keluar' }).then(function (ok) {
+    if (!ok) return;
+    Sesi.hapus();
+    location.hash = '#/masuk';
+    location.reload();
+  });
+}
+
 var Shell = {
   modeKini: '',
 
@@ -67,23 +76,53 @@ var Shell = {
         '<header class="atas">' +
           '<h2 id="judul-hal">' + esc((Halaman[id] && Halaman[id].judul) || '') + '</h2>' +
           '<div class="atas-kanan">' +
-            '<span class="pil">' + ikon('calendar', 14) + tgl(hariIniStr()) + '</span>' +
+            '<span class="pil pil-tgl">' + ikon('calendar', 14) + tgl(hariIniStr()) + '</span>' +
+            // Hanya tampil di HP: sidebar (berisi tombol Keluar dan menu
+            // selengkapnya) disembunyikan di layar kecil.
+            '<button class="btn-akun" id="btn-akun" aria-label="Akun dan menu lainnya">' +
+              esc(String(me.nama || '?').charAt(0).toUpperCase()) + '</button>' +
           '</div>' +
         '</header>' +
         '<main class="isi" id="isi-utama"></main>' +
       '</div>' +
       '<nav class="tab-bawah" id="tab-bawah">' + this.itemTab(b) + '</nav>';
 
-    akar.querySelector('#btn-keluar').addEventListener('click', function () {
-      konfirmasi({ judul: 'Keluar dari aplikasi?', ya: 'Keluar' }).then(function (ok) {
-        if (!ok) return;
-        Sesi.hapus();
-        location.hash = '#/masuk';
-        location.reload();
-      });
+    akar.querySelector('#btn-keluar').addEventListener('click', keluarAplikasi);
+    akar.querySelector('#btn-akun').addEventListener('click', function () {
+      Shell.menuAkun(Sesi.boot || b, me, judulPeran);
     });
 
     this.tandaiAktif(id);
+  },
+
+  /** Menu akun untuk layar HP: seluruh menu peran + tombol Keluar.
+      Tab bawah hanya memuat 5 menu pertama, jadi tanpa ini menu selebihnya
+      dan tombol Keluar tidak bisa dijangkau sama sekali dari HP. */
+  menuAkun: function (b, me, judulPeran) {
+    var daftar = (b.menu || []).map(function (m) {
+      var n = b.badge && b.badge[m.id];
+      return '<a class="akun-item" href="#/' + esc(m.id) + '" data-tutup>' +
+        ikon(m.ikon, 20) + '<span class="teks">' + esc(m.label) + '</span>' +
+        (n ? '<span class="nav-lencana">' + n + '</span>' : '') + '</a>';
+    }).join('');
+
+    Modal.buka({
+      judul: 'Akun & Menu',
+      isi: '<div class="akun-kepala">' +
+          '<div class="avatar">' + esc(String(me.nama || '?').charAt(0).toUpperCase()) + '</div>' +
+          '<div style="flex:1;min-width:0"><div class="nm">' + esc(me.nama) + '</div>' +
+          '<div class="rl">' + esc(judulPeran) +
+            (b.kedai ? ' · ' + esc(b.kedai.nama) : '') + '</div></div></div>' +
+        '<div class="akun-daftar">' + daftar + '</div>',
+      kaki: '<button class="btn btn-kedua" data-tutup>Tutup</button>' +
+            '<button class="btn btn-bahaya" id="akun-keluar">' + ikon('logout', 16) + ' Keluar</button>',
+      setelah: function (lap) {
+        lap.querySelector('#akun-keluar').addEventListener('click', function () {
+          Modal.tutup();
+          keluarAplikasi();
+        });
+      }
+    });
   },
 
   itemNav: function (b) {
@@ -148,11 +187,11 @@ Router.daftar('masuk', {
           '<div class="grup"><label class="label" for="l-user">Nama Pengguna</label>' +
             '<input class="input mono" id="l-user" autocapitalize="none" autocomplete="username"></div>' +
           '<div class="grup"><label class="label" for="l-pin">PIN</label>' +
-            '<input class="input mono" id="l-pin" type="password" inputmode="numeric" autocomplete="current-password"></div>'
+            kolomSandi('l-pin', 'class="input mono" inputmode="numeric" autocomplete="current-password"') + '</div>'
         : '<div class="grup"><label class="label" for="l-email">Email</label>' +
             '<input class="input" id="l-email" type="email" autocomplete="username" placeholder="nama@kedai.com"></div>' +
           '<div class="grup"><label class="label" for="l-sandi">Kata Sandi</label>' +
-            '<input class="input" id="l-sandi" type="password" autocomplete="current-password"></div>') +
+            kolomSandi('l-sandi', 'class="input" autocomplete="current-password"') + '</div>') +
 
       '<button class="btn btn-utama btn-penuh btn-besar" id="l-masuk">Masuk</button>' +
 

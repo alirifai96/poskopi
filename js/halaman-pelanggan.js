@@ -55,7 +55,7 @@ var Keranjang = {
 function kepalaKedai(info) {
   return '<div class="plg-kepala">' +
       '<div class="plg-logo">' + (info.logo
-        ? '<img src="" data-foto="' + esc(info.logo) + '" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover">'
+        ? '<img data-foto="' + esc(info.logo) + '" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover">'
         : ikon('coffee', 22)) + '</div>' +
       '<div style="flex:1;min-width:0">' +
         '<div class="plg-nama">' + esc(info.nama) + '</div>' +
@@ -78,16 +78,21 @@ function barKeranjang() {
     '</div>';
 }
 
-/** Muat foto Drive (lewat server, aman) ke elemen <img data-foto>. */
+/** Muat foto menu/logo ke elemen <img data-foto>.
+    Memakai 'menu.foto' (publik, hanya melayani berkas milik kedai ini) —
+    BUKAN 'file.lihat' yang menuntut peran dan membuat pengunjung terlempar
+    ke halaman masuk. */
 function muatFoto(el) {
   var daftar = el.querySelectorAll('img[data-foto]');
   Array.prototype.forEach.call(daftar, function (img) {
     var id = img.getAttribute('data-foto');
-    if (!id || img.src) return;
+    // Pakai atribut src, BUKAN properti img.src: untuk <img src=""> properti
+    // itu berisi URL dokumen (bukan string kosong), sehingga gambar terlewat.
+    if (!id || img.getAttribute('src')) return;
     img.removeAttribute('data-foto');
-    T('file.lihat', { file_id: id }, { diam: true })
+    T('menu.foto', { slug: SLUG, file_id: id }, { diam: true })
       .then(function (f) { img.src = f.dataUrl; })
-      .catch(function () { img.style.display = 'none'; });
+      .catch(function () { img.style.display = 'none'; });   // gagal foto tidak merusak halaman
   });
 }
 

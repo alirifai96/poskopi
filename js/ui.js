@@ -121,6 +121,7 @@ var IKON = {
   info:    '<path d="M12 22a10 10 0 100-20 10 10 0 000 20zM12 16v-4M12 8h.01"/>',
   pause:   '<path d="M12 22a10 10 0 100-20 10 10 0 000 20zM10 15V9M14 15V9"/>',
   eye:     '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6z"/>',
+  'eye-off': '<path d="M17.9 17.9A10.4 10.4 0 0112 20C5 20 1 12 1 12a19 19 0 015.1-5.9m3.8-1.8A10.4 10.4 0 0112 4c7 0 11 8 11 8a19 19 0 01-2.2 3.2m-6.7-1.1a3 3 0 11-4.2-4.2M1 1l22 22"/>',
   key:     '<path d="M21 2l-2 2m-7.6 7.6a5 5 0 11-7 7 5 5 0 017-7zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3"/>',
   ban:     '<path d="M12 22a10 10 0 100-20 10 10 0 000 20zM4.9 4.9l14.2 14.2"/>',
   play:    '<path d="M12 22a10 10 0 100-20 10 10 0 000 20zM10 8l6 4-6 4V8z"/>',
@@ -520,3 +521,30 @@ function barisCup(terisi, syarat) {
   }
   return s;
 }
+
+/* ---------- Kolom sandi dengan tombol lihat ----------
+   Dipakai di mana pun ada kolom tersembunyi (sandi, PIN). Saklarnya dipasang
+   sekali lewat delegasi di document, jadi tetap berfungsi untuk kolom yang
+   dibuat belakangan — termasuk di dalam modal. */
+function kolomSandi(id, atribut) {
+  return '<div class="sandi-bungkus">' +
+    '<input id="' + id + '" type="password" ' + (atribut || '') + '>' +
+    '<button type="button" class="sandi-mata" data-sandi="' + id + '" ' +
+      'aria-label="Tampilkan sandi" aria-pressed="false" tabindex="-1">' +
+      ikon('eye', 18) + '</button>' +
+  '</div>';
+}
+
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest && e.target.closest('[data-sandi]');
+  if (!btn) return;
+  var inp = document.getElementById(btn.getAttribute('data-sandi'));
+  if (!inp) return;
+  var tampil = inp.type === 'password';
+  inp.type = tampil ? 'text' : 'password';
+  btn.innerHTML = ikon(tampil ? 'eye-off' : 'eye', 18);
+  btn.setAttribute('aria-pressed', tampil ? 'true' : 'false');
+  btn.setAttribute('aria-label', tampil ? 'Sembunyikan sandi' : 'Tampilkan sandi');
+  // Kursor dikembalikan ke akhir teks supaya tidak melompat ke depan.
+  try { var n = inp.value.length; inp.focus(); inp.setSelectionRange(n, n); } catch (x) {}
+});

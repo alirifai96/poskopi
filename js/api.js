@@ -13,7 +13,7 @@ var CFG = window.CONFIG || {};
 
 /* Daftar aksi BACA: boleh diulang otomatis dan boleh digabung dalam batch. */
 var BACA = {};
-'kedai.info menu.publik promo.kartu auth.boot file.lihat \
+'kedai.info menu.publik menu.foto promo.kartu auth.boot file.lihat \
 kasir.antrean kasir.menu kasir.cekPelanggan \
 pemilik.dasbor menu.list promo.ambil kasir.akun.list pelanggan.list \
 pelanggan.detail laporan.data langganan.saya kedai.profil \
@@ -332,12 +332,18 @@ var Sesi = {
 
   berakhir: function (pesan) {
     if (this._sedangBerakhir) return;
+    // Pengunjung halaman pelanggan memang tidak punya sesi. Kalau sebuah aksi
+    // publik menolak karena alasan apa pun, mereka TIDAK boleh dilempar ke
+    // halaman masuk — di situ tidak ada yang bisa mereka lakukan.
+    if (!API.token && !this.me) return;
     this._sedangBerakhir = true;
     this.hapus();
     toast(pesan || 'Sesi berakhir. Silakan masuk kembali.', 'wait');
     setTimeout(function () {
       Sesi._sedangBerakhir = false;
-      location.hash = '#/masuk';
+      // Kalau alamatnya membawa slug kedai, kembalikan ke menu pelanggan —
+      // bukan halaman masuk yang tidak ada gunanya bagi pembeli.
+      location.hash = (typeof SLUG !== 'undefined' && SLUG) ? '#/menu' : '#/masuk';
       location.reload();
     }, 900);
   }

@@ -365,10 +365,55 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 /* Tab bawah untuk layar kecil */
 .tab-bawah { display: none; }
+/* ---------- Kolom sandi dengan tombol lihat ---------- */
+.sandi-bungkus { position: relative; display: block; }
+.sandi-bungkus > .input { width: 100%; padding-right: 46px; }
+.sandi-mata {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  width: 34px; height: 34px; border: none; background: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--driftwood); border-radius: var(--r-kecil);
+}
+.sandi-mata:hover { color: var(--cocoa); background: var(--oat); }
+.sandi-mata:active { background: var(--sand); }
+
+/* ---------- Menu akun untuk HP ----------
+   Sidebar disembunyikan di layar kecil, sehingga tombol Keluar dan menu di
+   luar 5 tab bawah hanya bisa dijangkau lewat tombol ini. */
+.btn-akun { display: none; }
+.akun-kepala {
+  display: flex; align-items: center; gap: 12px;
+  padding-bottom: 14px; margin-bottom: 6px; border-bottom: 1px solid var(--sand);
+}
+.akun-kepala .avatar {
+  width: 42px; height: 42px; border-radius: 50%; flex: none;
+  background: var(--terracotta); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 17px;
+}
+.akun-kepala .nm { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.akun-kepala .rl { font-size: 12px; color: var(--driftwood); margin-top: 2px; }
+.akun-daftar { display: flex; flex-direction: column; gap: 2px; }
+.akun-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 10px; border-radius: var(--r-kecil);
+  color: var(--cocoa); text-decoration: none; font-size: 15px; font-weight: 500;
+  min-height: 48px;
+}
+.akun-item .teks { flex: 1; }
+.akun-item:active, .akun-item:hover { background: var(--oat); }
+.akun-item svg { color: var(--driftwood); flex: none; }
+
 @media (max-width: 900px) {
   .sisi { display: none; }
   .isi { padding: 16px; padding-bottom: 86px; }
   .atas { padding: 12px 16px; }
+  .btn-akun {
+    display: flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; flex: none; border-radius: 50%;
+    border: none; cursor: pointer;
+    background: var(--terracotta); color: #fff; font-weight: 700; font-size: 15px;
+  }
   .tab-bawah {
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
     background: var(--putih); border-top: 1px solid var(--sand);
@@ -657,6 +702,7 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
   .cup svg { width: 18px; height: 18px; }
   .voucher { padding: 13px; gap: 10px; }
   .voucher::before { left: 48px; }
+  .pil-tgl { display: none; }            /* beri ruang untuk tombol akun */
   .plg-kepala { padding: 14px 16px; }
   .plg-nama { font-size: 19px; }
 }

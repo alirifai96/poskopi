@@ -109,6 +109,10 @@ var IKON = {
   trash:   '<path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>',
   back:    '<path d="M19 12H5M12 19l-7-7 7-7"/>',
   logout:  '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>',
+  truck:   '<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8Z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+  shop:    '<path d="M3 9l1.5-6h15L21 9M3 9h18M3 9v11h18V9M9 20v-6h6v6"/>',
+  printer: '<path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2V11a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/>',
+  bluetooth: '<path d="m7 7 10 10-5 5V2l5 5L7 17"/>',
   send:    '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/>',
   bell:    '<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>',
   clock:   '<path d="M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2"/>',
@@ -588,4 +592,281 @@ function muatFotoDalam(el, ambil) {
       .then(function (url) { img.src = url; })
       .catch(function () { img.style.display = 'none'; });  // gagal foto tidak merusak halaman
   });
+}
+
+/** Tautan wa.me dengan pesan yang sudah terisi. Nomor disimpan dalam format
+    62… sehingga langsung cocok. Dipakai modul pelanggan, kasir, dan pemilik,
+    jadi letaknya di inti. */
+function tautanWa(noHp, pesan) {
+  return 'https://wa.me/' + String(noHp).replace(/\D/g, '') +
+         '?text=' + encodeURIComponent(pesan);
+}
+
+/* ==========================================================================
+   STRUK — cetak Bluetooth, dialog cetak, dan kirim WhatsApp
+   --------------------------------------------------------------------------
+   Tiga jalur keluar dari SATU sumber data (aksi kasir.struk), supaya isinya
+   tidak pernah berbeda:
+     1. Bluetooth langsung  — printer termal ESC/POS lewat Web Bluetooth
+     2. Dialog cetak        — bekerja dengan printer apa pun yang punya driver
+     3. WhatsApp            — struk sebagai teks ke nomor pelanggan
+
+   Catatan penting soal Bluetooth: Web Bluetooth hanya bisa menjangkau
+   printer BLE (GATT), BUKAN printer Bluetooth klasik (SPP) yang masih banyak
+   dipakai. Tersedia di Chrome/Edge Android dan desktop, TIDAK di Safari/iOS.
+   Karena itu dialog cetak selalu disediakan sebagai jalur yang pasti jalan.
+   ========================================================================== */
+
+var LEBAR_STRUK = 32;              // karakter per baris untuk kertas 58mm
+
+/** Dukungan Web Bluetooth ada di peramban ini? */
+function adaBluetooth() {
+  return typeof navigator !== 'undefined' && !!navigator.bluetooth;
+}
+
+/** Potong/ratakan teks ke lebar kolom tetap. */
+function potong_(t, n) {
+  t = String(t === null || t === undefined ? '' : t);
+  return t.length > n ? t.slice(0, n) : t;
+}
+
+/** Satu baris: label di kiri, nilai rata kanan. */
+function barisStruk(kiri, kanan, lebar) {
+  lebar = lebar || LEBAR_STRUK;
+  kiri = String(kiri); kanan = String(kanan);
+  var ruang = lebar - kiri.length - kanan.length;
+  if (ruang < 1) {
+    kiri = potong_(kiri, Math.max(1, lebar - kanan.length - 1));
+    ruang = Math.max(1, lebar - kiri.length - kanan.length);
+  }
+  return kiri + Array(ruang + 1).join(' ') + kanan;
+}
+
+function tengahStruk(t, lebar) {
+  lebar = lebar || LEBAR_STRUK;
+  t = potong_(t, lebar);
+  var kiri = Math.max(0, Math.floor((lebar - t.length) / 2));
+  return Array(kiri + 1).join(' ') + t;
+}
+
+function garisStruk(ch, lebar) {
+  return Array((lebar || LEBAR_STRUK) + 1).join(ch || '-');
+}
+
+var NAMA_METODE = { TUNAI: 'Tunai', TRANSFER: 'Transfer', QRIS: 'QRIS' };
+
+/**
+ * Susun struk menjadi baris-baris teks polos.
+ * Dipakai ketiga jalur keluar, jadi isinya dijamin identik.
+ */
+function barisStrukLengkap(d) {
+  var k = d.kedai, o = d.pesanan, b = [];
+
+  b.push(tengahStruk(k.nama.toUpperCase()));
+  // Alamat dipecah per kata, bukan dipotong di tengah kata.
+  if (k.alamat) pecahBaris_(k.alamat, LEBAR_STRUK).forEach(function (x) { b.push(tengahStruk(x)); });
+  if (k.kota) b.push(tengahStruk(k.kota));
+  if (k.no_hp) b.push(tengahStruk(k.no_hp));
+  b.push(garisStruk('='));
+
+  b.push(barisStruk('No', o.no_pesanan));
+  b.push(barisStruk('Tanggal', String(o.tgl).slice(0, 16)));
+  b.push(barisStruk('Kasir', potong_(o.kasir, 20)));
+  if (o.pelanggan) b.push(barisStruk('Pelanggan', potong_(o.pelanggan, 18)));
+  b.push(garisStruk('-'));
+
+  d.items.forEach(function (i) {
+    b.push(potong_(i.nama, LEBAR_STRUK));
+    b.push(barisStruk('  ' + i.jumlah + ' x ' + rp(i.harga),
+                      i.gratis ? 'GRATIS' : rp(i.subtotal)));
+  });
+
+  b.push(garisStruk('-'));
+  b.push(barisStruk('Subtotal', rp(o.subtotal)));
+  if (o.nilai_promo > 0) b.push(barisStruk('Promo', '-' + rp(o.nilai_promo)));
+  if (o.diskon > 0) b.push(barisStruk('Diskon', '-' + rp(o.diskon)));
+  b.push(barisStruk('TOTAL', rp(o.total)));
+
+  if (o.metode) {
+    b.push(garisStruk('-'));
+    b.push(barisStruk('Bayar', NAMA_METODE[o.metode] || o.metode));
+    if (o.metode === 'TUNAI' && o.uang > 0) {
+      b.push(barisStruk('Tunai', rp(o.uang)));
+      b.push(barisStruk('Kembali', rp(o.kembalian)));
+    }
+  }
+
+  if (o.antar && o.alamat_antar) {
+    b.push(garisStruk('-'));
+    b.push('ANTAR KE:');
+    pecahBaris_(o.alamat_antar, LEBAR_STRUK).forEach(function (x) { b.push(x); });
+  }
+  if (o.catatan) {
+    b.push(garisStruk('-'));
+    b.push('Catatan:');
+    pecahBaris_(o.catatan, LEBAR_STRUK).forEach(function (x) { b.push(x); });
+  }
+
+  b.push(garisStruk('='));
+  pecahBaris_(k.catatan, LEBAR_STRUK).forEach(function (x) { b.push(tengahStruk(x)); });
+
+  return b;
+}
+
+/** Pecah teks panjang menjadi beberapa baris tanpa memotong kata. */
+function pecahBaris_(teks, lebar) {
+  var kata = String(teks || '').split(/\s+/).filter(Boolean), baris = [], kini = '';
+  kata.forEach(function (w) {
+    if (!kini) { kini = potong_(w, lebar); return; }
+    if ((kini + ' ' + w).length <= lebar) kini += ' ' + w;
+    else { baris.push(kini); kini = potong_(w, lebar); }
+  });
+  if (kini) baris.push(kini);
+  return baris;
+}
+
+/** Struk sebagai satu blok teks, untuk WhatsApp dan salin. */
+function strukTeks(d) {
+  return '```\n' + barisStrukLengkap(d).join('\n') + '\n```';
+}
+
+/* ---------- Jalur 1: printer termal Bluetooth (ESC/POS) ---------- */
+
+// Layanan GATT yang umum dipakai printer termal murah. Daftar ini perlu
+// disebutkan di optionalServices, kalau tidak layanannya tidak bisa dibaca
+// meski perangkatnya sudah tersambung.
+var LAYANAN_PRINTER = [
+  0x18f0, 0xff00, 0xffe0, 0xff80, 0xfee7,
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+  '0000ff00-0000-1000-8000-00805f9b34fb',
+  'e7810a71-73ae-499d-8c15-faa9aef0c3f2'
+];
+
+var _printer = { perangkat: null, tulis: null };
+
+/** Byte ESC/POS dari baris-baris struk. */
+function bytesEscPos(baris) {
+  var teks = baris.join('\n') + '\n\n\n\n';
+  // Printer termal murah umumnya hanya mengenal ASCII/CP437. Huruf beraksen
+  // diubah agar tidak tercetak sebagai karakter sampah.
+  teks = teks.replace(/[^\x00-\x7F]/g, '?');
+
+  var kepala = [0x1b, 0x40],                 // ESC @  : kembalikan ke awal
+      potongKertas = [0x1d, 0x56, 0x42, 0x00]; // GS V B : potong (diabaikan bila tak ada pemotong)
+
+  var isi = [];
+  for (var i = 0; i < teks.length; i++) isi.push(teks.charCodeAt(i) & 0xff);
+  return new Uint8Array(kepala.concat(isi, potongKertas));
+}
+
+function jeda_(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+
+/** Cari karakteristik yang bisa ditulis pada perangkat yang dipilih. */
+function cariKarakteristik_(server) {
+  return server.getPrimaryServices().then(function (layanan) {
+    var urut = Promise.resolve(null);
+    layanan.forEach(function (sv) {
+      urut = urut.then(function (ket) {
+        if (ket) return ket;
+        return sv.getCharacteristics().then(function (daftar) {
+          for (var i = 0; i < daftar.length; i++) {
+            var c = daftar[i];
+            if (c.properties.write || c.properties.writeWithoutResponse) return c;
+          }
+          return null;
+        }).catch(function () { return null; });
+      });
+    });
+    return urut;
+  });
+}
+
+/** Pilih printer. Memunculkan dialog perangkat milik peramban. */
+function pilihPrinter() {
+  if (!adaBluetooth()) {
+    return Promise.reject(new Error(
+      'Peramban ini tidak mendukung Bluetooth langsung. Pakai tombol Cetak biasa.'));
+  }
+  return navigator.bluetooth.requestDevice({
+    acceptAllDevices: true,
+    optionalServices: LAYANAN_PRINTER
+  }).then(function (dev) {
+    _printer.perangkat = dev;
+    dev.addEventListener('gattserverdisconnected', function () { _printer.tulis = null; });
+    return dev.gatt.connect();
+  }).then(cariKarakteristik_).then(function (ket) {
+    if (!ket) throw new Error('Printer tersambung tetapi jalur tulisnya tidak ditemukan.');
+    _printer.tulis = ket;
+    return ket;
+  });
+}
+
+/** Pastikan tersambung; menyambung ulang bila koneksi terputus. */
+function siapkanPrinter() {
+  if (_printer.tulis && _printer.perangkat && _printer.perangkat.gatt.connected) {
+    return Promise.resolve(_printer.tulis);
+  }
+  if (_printer.perangkat) {
+    return _printer.perangkat.gatt.connect().then(cariKarakteristik_).then(function (ket) {
+      if (!ket) throw new Error('Jalur tulis printer tidak ditemukan.');
+      _printer.tulis = ket;
+      return ket;
+    }).catch(pilihPrinter);
+  }
+  return pilihPrinter();
+}
+
+/**
+ * Kirim byte ke printer sepotong demi sepotong.
+ * BLE membatasi besar satu paket (umumnya 20-180 byte), jadi data WAJIB
+ * dipecah. Tanpa jeda antar potongan, printer murah kerap kehilangan data
+ * dan hasilnya tercetak terpotong.
+ */
+function cetakBluetooth(d) {
+  var data = bytesEscPos(barisStrukLengkap(d));
+  return siapkanPrinter().then(function (ket) {
+    var ukuran = 180,
+        tulis = ket.properties.writeWithoutResponse
+          ? ket.writeValueWithoutResponse.bind(ket)
+          : ket.writeValue.bind(ket),
+        urut = Promise.resolve();
+
+    for (var i = 0; i < data.length; i += ukuran) {
+      (function (potongan) {
+        urut = urut.then(function () { return tulis(potongan); }).then(function () { return jeda_(25); });
+      })(data.slice(i, i + ukuran));
+    }
+    return urut;
+  });
+}
+
+/* ---------- Jalur 2: dialog cetak peramban ---------- */
+
+/**
+ * Cetak lewat dialog peramban. Jalur yang pasti ada di semua perangkat,
+ * termasuk iPhone, dan bekerja dengan printer Bluetooth yang sudah terpasang
+ * sebagai printer sistem.
+ */
+function cetakDialog(d) {
+  var isi = barisStrukLengkap(d).map(esc).join('\n');
+  var w = window.open('', '_blank', 'width=380,height=640');
+  if (!w) { toast('Peramban memblokir jendela cetak.', 'bad'); return; }
+
+  w.document.write(
+    '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<title>Struk ' + esc(d.pesanan.no_pesanan) + '</title><style>' +
+    '@page { size: 58mm auto; margin: 0 }' +
+    'body { margin: 0; padding: 4mm 3mm; }' +
+    'pre { font-family: "Courier New", monospace; font-size: 11px; line-height: 1.35;' +
+    '      white-space: pre; margin: 0; }' +
+    '@media print { .no-print { display: none } }' +
+    '.no-print { text-align: center; padding: 12px; font-family: sans-serif }' +
+    '</style></head><body>' +
+    '<div class="no-print"><button onclick="window.print()" ' +
+      'style="padding:10px 18px;font-size:15px">Cetak</button></div>' +
+    '<pre>' + isi + '</pre></body></html>'
+  );
+  w.document.close();
+  // Sebagian peramban HP perlu jeda sebelum dialog cetak bisa dibuka.
+  setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 400);
 }

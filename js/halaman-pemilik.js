@@ -1014,6 +1014,37 @@ Router.daftar('profil', {
                 '<input type="file" accept="image/*" hidden><div data-pratinjau hidden></div></div></div>' +
           '</div></div>' +
 
+          '<div class="panel"><div class="panel-kepala"><h3>Layanan Antar</h3>' +
+            '<label class="rata gap8"><span class="kecil tebal">Aktifkan</span>' +
+            '<span class="sakelar"><input type="checkbox" id="p-antar"' +
+              (k.antar_aktif ? ' checked' : '') + '><span></span></span></label></div>' +
+            '<div class="panel-isi">' +
+              '<div class="bantuan mb16">Saat aktif, pelanggan bisa memilih <b>Diantar</b> dan ' +
+              'mengisi alamat. Tombol kirim pesanan sekaligus membuka WhatsApp usaha Anda ' +
+              'berisi detail pesanannya. Saat mati, halaman pelanggan sama sekali tidak ' +
+              'menampilkan pilihan ini.</div>' +
+              '<div class="grup"><label class="label" for="p-wa">Nomor WhatsApp Usaha ' +
+                '<span class="wajib">*</span></label>' +
+                '<input class="input" id="p-wa" type="tel" inputmode="numeric" value="' +
+                  esc(k.wa_usaha) + '" placeholder="08xxxxxxxxxx">' +
+                '<div class="bantuan">Ke nomor inilah pesanan antar dikirim. Wajib diisi ' +
+                'sebelum layanan antar bisa dinyalakan.</div></div>' +
+              '<div class="grup" style="margin-bottom:0"><label class="label" for="p-antar-info">' +
+                'Keterangan untuk Pelanggan</label>' +
+                '<input class="input" id="p-antar-info" maxlength="200" value="' +
+                  esc(k.antar_info) + '" placeholder="Mis. Ongkir Rp 5.000, area Antapani saja">' +
+                '<div class="bantuan">Tampil di atas pilihan Ambil Sendiri / Diantar.</div></div>' +
+            '</div></div>' +
+
+          '<div class="panel"><div class="panel-kepala"><h3>Struk</h3></div><div class="panel-isi">' +
+            '<div class="grup" style="margin-bottom:0"><label class="label" for="p-struk">' +
+              'Catatan Kaki Struk</label>' +
+              '<input class="input" id="p-struk" maxlength="120" value="' + esc(k.struk_catatan) + '" ' +
+                'placeholder="Terima kasih atas kunjungan Anda">' +
+              '<div class="bantuan">Tercetak di bagian bawah struk. Nama, alamat, dan nomor HP ' +
+              'kedai di bagian atas struk diambil dari Identitas Kedai.</div></div>' +
+          '</div></div>' +
+
           '<button class="btn btn-utama" id="p-simpan">Simpan Perubahan</button>' +
         '</div>' +
 
@@ -1060,6 +1091,10 @@ Router.daftar('profil', {
           jam_buka: ctx.el.querySelector('#p-jam').value.trim(),
           rekening: ctx.el.querySelector('#p-rek').value.trim(),
           warna: ctx.el.querySelector('#p-hex').value.trim(),
+          antar_aktif: ctx.el.querySelector('#p-antar').checked,
+          wa_usaha: ctx.el.querySelector('#p-wa').value.trim(),
+          antar_info: ctx.el.querySelector('#p-antar-info').value.trim(),
+          struk_catatan: ctx.el.querySelector('#p-struk').value.trim(),
           logo: logo || '', qris: qris || ''
         }, { sesudah: [['kedai.profil', {}], ['auth.boot', {}]] })
           .then(function (r) {
@@ -1089,12 +1124,6 @@ var JENIS_PENGINGAT = {
   DEKAT: { label: 'Hampir dapat gratis', kelas: 'l-wait',  ikon: 'cup' },
   DIAM:  { label: 'Lama tidak datang',   kelas: 'l-netral', ikon: 'clock' }
 };
-
-/** Tautan wa.me. Nomor sudah tersimpan dalam format 62…, siap dipakai. */
-function tautanWa(noHp, pesan) {
-  return 'https://wa.me/' + String(noHp).replace(/\D/g, '') +
-         '?text=' + encodeURIComponent(pesan);
-}
 
 Router.daftar('pengingat', {
   judul: 'Pengingat Promo',

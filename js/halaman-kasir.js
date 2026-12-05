@@ -56,6 +56,9 @@ Router.daftar('antrean', {
           if (o) modalBayar(o, info.bayar || {});
         },
 
+        // Cetak ulang struk pesanan yang sudah selesai.
+        'struk': function (t) { modalStruk(t.getAttribute('data-id')); },
+
         'batal': function (t) {
           var id = t.getAttribute('data-id'), no = t.getAttribute('data-no');
           konfirmasi({
@@ -128,6 +131,11 @@ function kartuPesananKasir(o) {
         (i.gratis ? ' <span class="lencana l-promo">GRATIS</span>' : '') + '</span>' +
         '<span class="num">' + (i.gratis ? 'Rp 0' : rp(i.subtotal)) + '</span></div>';
     }).join('') +
+    (o.antar
+      ? '<div class="pk-antar">' + ikon('truck', 16) +
+        '<div><div class="tebal kecil">DIANTAR</div>' +
+        '<div class="kecil">' + esc(o.alamat_antar || '-') + '</div></div></div>'
+      : '') +
     (o.catatan ? '<div class="pk-catatan">"' + esc(o.catatan) + '"</div>' : '') +
     '<hr class="pk-garis">' +
     '<div class="antara"><div><div class="kecil redup-tx">Total Bayar</div>' +
@@ -147,6 +155,8 @@ function kartuPesananKasir(o) {
         ? '<div class="kecil redup-tx" style="flex:1">Uang ' + rp(o.uang_diterima) +
           ' · kembali ' + rp(Math.max(0, o.uang_diterima - o.total)) + '</div>'
         : '<div style="flex:1"></div>') +
+      '<button class="btn btn-kedua btn-kecil" data-aksi="struk" data-id="' + esc(o.id) + '">' +
+        ikon('printer', 16) + ' Struk</button>' +
       '<button class="btn btn-kedua btn-kecil" data-aksi="batal" data-id="' + esc(o.id) +
       '" data-no="' + esc(o.no_pesanan) + '">Batalkan</button></div>';
   } else {
@@ -397,6 +407,10 @@ function modalBayar(o, bayarInfo) {
               setTimeout(function () {
                 modalVoucherBaru(o.nama, r.voucher_baru, r.cup);
               }, 400);
+            } else {
+              // Struk ditawarkan langsung setelah pembayaran — saat itulah
+              // kasir membutuhkannya, bukan setelah menelusuri daftar.
+              setTimeout(function () { modalStruk(o.id); }, 300);
             }
           })
           .catch(function (er) {
@@ -868,5 +882,77 @@ function modalVoucherBaru(nama, jumlah, sisaCup) {
       '<b>1 gelas gratis</b> dan bisa menukarkannya pada pembelian berikutnya.</p>' +
       '<p class="kecil redup-tx mb0">Sisa cup berjalan sekarang: <b>' + (sisaCup || 0) + '</b>.</p>',
     kaki: '<button class="btn btn-utama btn-penuh" data-tutup>Sudah Disampaikan</button>'
+  });
+}
+
+/* ==========================================================================
+   STRUK
+   --------------------------------------------------------------------------
+   Tiga cara mengeluarkan struk yang sama: printer Bluetooth, dialog cetak,
+   dan WhatsApp pelanggan. Mesin strukyya ada di ui.js supaya isinya satu
+   sumber; di sini hanya tampilannya.
+   ========================================================================== */
+function modalStruk(pesananId) {
+  Modal.buka({
+    judul: 'Struk',
+    isi: '<div class="tengah" style="padding:26px 0">' +
+      '<span class="putar"></span><div class="kecil redup-tx mt8">Menyiapkan struk…</div></div>',
+    kaki: '<button class="btn btn-kedua" data-tutup>Tutup</button>',
+    setelah: function (lap) {
+      T('kasir.struk', { pesanan_id: pesananId }, { diam: true })
+        .then(function (d) { isiModalStruk(lap, d); })
+        .catch(function (er) {
+          lap.querySelector('.modal-isi').innerHTML =
+            '<div class="spanduk spanduk-bad">' + ikon('alert', 18) +
+            '<div class="spanduk-isi">Gagal memuat struk: ' + esc(er.message) + '</div></div>';
+        });
+    }
+  });
+}
+
+function isiModalStruk(lap, d) {
+  var o = d.pesanan,
+      pratinjau = barisStrukLengkap(d).map(esc).join('\n'),
+      bisaBt = adaBluetooth();
+
+  lap.querySelector('.modal-isi').innerHTML =
+    '<div class="struk-pratinjau"><pre>' + pratinjau + '</pre></div>' +
+    (bisaBt
+      ? ''
+      : '<div class="bantuan mt8">' + ikon('info', 13) +
+        ' Peramban ini tidak mendukung printer Bluetooth langsung. ' +
+        'Tombol <b>Cetak</b> tetap bisa dipakai untuk printer yang sudah terpasang di perangkat.</div>') +
+    '<div class="struk-aksi mt16">' +
+      (bisaBt ? '<button class="btn btn-utama" id="st-bt">' + ikon('bluetooth', 18) +
+        ' Cetak Bluetooth</button>' : '') +
+      '<button class="btn btn-kedua" id="st-cetak">' + ikon('printer', 18) + ' Cetak</button>' +
+      (o.no_hp ? '<button class="btn btn-kedua" id="st-wa">' + ikon('send', 18) +
+        ' Kirim WhatsApp</button>' : '') +
+      '<button class="btn btn-hantu" id="st-salin">' + ikon('copy', 18) + ' Salin</button>' +
+    '</div>';
+
+  lap.querySelector('#st-cetak').addEventListener('click', function () { cetakDialog(d); });
+  lap.querySelector('#st-salin').addEventListener('click', function () { salin(strukTeks(d)); });
+
+  var bWa = lap.querySelector('#st-wa');
+  if (bWa) bWa.addEventListener('click', function () {
+    window.open(tautanWa(o.no_hp, strukTeks(d)), '_blank');
+  });
+
+  var bBt = lap.querySelector('#st-bt');
+  if (bBt) bBt.addEventListener('click', function () {
+    bBt.disabled = true;
+    bBt.innerHTML = '<span class="putar" style="width:18px;height:18px;border-width:2px"></span> Mencetak…';
+    cetakBluetooth(d)
+      .then(function () { toast('Struk terkirim ke printer.', 'ok'); })
+      .catch(function (er) {
+        // Pengguna menutup dialog pemilihan perangkat bukan kegagalan.
+        if (er && (er.name === 'NotFoundError' || /cancel/i.test(er.message || ''))) return;
+        toast('Gagal mencetak: ' + (er.message || er) + ' Coba tombol Cetak.', 'bad');
+      })
+      .then(function () {
+        bBt.disabled = false;
+        bBt.innerHTML = ikon('bluetooth', 18) + ' Cetak Bluetooth';
+      });
   });
 }

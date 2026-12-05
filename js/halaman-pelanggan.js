@@ -7,7 +7,7 @@ var SLUG = '';   // diisi app.js dari ?kedai=...
 
 /* ---------- Keranjang (disimpan per kedai, bertahan bila tab tertutup) ---------- */
 var Keranjang = {
-  d: { items: [], no_hp: '', nama: '' },
+  d: { items: [], no_hp: '', nama: '', layanan: 'AMBIL', alamat: '', catatan: '' },
 
   muat: function () {
     try {
@@ -15,13 +15,16 @@ var Keranjang = {
       if (s) this.d = JSON.parse(s);
     } catch (e) {}
     if (!this.d.items) this.d.items = [];
+    if (!this.d.layanan) this.d.layanan = 'AMBIL';
     return this.d;
   },
   simpan: function () {
     try { sessionStorage.setItem('krj_' + SLUG, JSON.stringify(this.d)); } catch (e) {}
   },
   kosongkan: function () {
-    this.d = { items: [], no_hp: this.d.no_hp, nama: this.d.nama };
+    this.d = { items: [], no_hp: this.d.no_hp, nama: this.d.nama,
+               layanan: this.d.layanan || 'AMBIL', alamat: this.d.alamat || '',
+               catatan: '' };
     this.simpan();
   },
   tambah: function (m) {
@@ -223,8 +226,20 @@ function sapaPromo(promo, namaKedai) {
 Router.daftar('keranjang', {
   judul: 'Keranjang',
   publik: true,
+  muat: function () { return [['kedai.info', { slug: SLUG }]]; },
 
   render: function (ctx) {
+    // kedai.info dipakai untuk satu hal: tahu apakah pemilik menyalakan
+    // layanan antar. Kalau mati, form alamat tidak dirender sama sekali.
+    return Q('kedai.info', { slug: SLUG }).then(function (info) {
+      if (ctx.basi()) return;
+      gambarKeranjang(ctx, (info && info.antar) || { aktif: false });
+    });
+  }
+});
+
+function gambarKeranjang(ctx, antar) {
+  {
     Keranjang.muat();
     if (!Keranjang.d.items.length) {
       ctx.el.className = 'isi-hal plg';
@@ -233,6 +248,12 @@ Router.daftar('keranjang', {
           '<a class="btn btn-utama" href="#/menu">Lihat Menu</a>');
       ctx.pasang();
       return;
+    }
+
+    // Fitur antar mati -> pilihan layanan dipaksa AMBIL, form alamat
+    // tidak pernah muncul.
+    if (!antar.aktif && Keranjang.d.layanan !== 'AMBIL') {
+      Keranjang.d.layanan = 'AMBIL'; Keranjang.simpan();
     }
 
     var k = Keranjang.d;
@@ -265,6 +286,34 @@ Router.daftar('keranjang', {
         '<div id="info-promo"></div>' +
       '</div>';
 
+    // Layanan antar — HANYA dirender bila pemilik menyalakannya
+    if (antar.aktif) {
+      var mauAntar = k.layanan === 'ANTAR';
+      html += '<div class="kartu kartu-pad mb16">' +
+          '<h3 class="mb8">Cara Terima Pesanan</h3>' +
+          (antar.info ? '<div class="kecil redup-tx mb16">' + esc(antar.info) + '</div>' : '') +
+          '<div class="pilih-layanan">' +
+            '<button class="radio-kartu' + (mauAntar ? '' : ' terpilih') + '" data-layanan="AMBIL">' +
+              ikon('shop', 20) + '<div><div class="tebal">Ambil Sendiri</div>' +
+              '<div class="kecil redup-tx">Datang ke kedai</div></div></button>' +
+            '<button class="radio-kartu' + (mauAntar ? ' terpilih' : '') + '" data-layanan="ANTAR">' +
+              ikon('truck', 20) + '<div><div class="tebal">Diantar</div>' +
+              '<div class="kecil redup-tx">Dikirim ke alamat Anda</div></div></button>' +
+          '</div>' +
+          (mauAntar
+            ? '<div class="grup mt16"><label class="label" for="f-alamat">Alamat Pengiriman ' +
+                '<span class="wajib">*</span></label>' +
+                '<textarea class="area" id="f-alamat" rows="3" ' +
+                  'placeholder="Nama jalan, nomor rumah, patokan…">' + esc(k.alamat) + '</textarea></div>' +
+              '<div class="grup" style="margin-bottom:0"><label class="label" for="f-catatan">Catatan ' +
+                '<span class="redup-tx">(opsional)</span></label>' +
+                '<input class="input" id="f-catatan" maxlength="200" ' +
+                  'placeholder="Mis. pagar hijau, titip satpam, es sedikit" value="' + esc(k.catatan) + '">' +
+                '</div>'
+            : '') +
+        '</div>';
+    }
+
     // Ringkasan
     html += '<div class="ringkas-kotak mb16">' +
         '<div class="ringkas-baris"><span>Subtotal</span><span class="num">' + rp(Keranjang.subtotal()) + '</span></div>' +
@@ -285,8 +334,19 @@ Router.daftar('keranjang', {
       k.no_hp = ctx.el.querySelector('#f-hp').value.trim();
       var nm = ctx.el.querySelector('#f-nama');
       if (nm) k.nama = nm.value.trim();
+      var al = ctx.el.querySelector('#f-alamat');
+      if (al) k.alamat = al.value.trim();
+      var ct = ctx.el.querySelector('#f-catatan');
+      if (ct) k.catatan = ct.value.trim();
       Keranjang.simpan();
     }
+
+    ctx.on('[data-layanan]', 'click', function (e, t) {
+      simpanField();
+      k.layanan = t.getAttribute('data-layanan');
+      Keranjang.simpan();
+      Router.tampilkan(true, true);
+    });
 
     ctx.on('[data-buang]', 'click', function (e, t) { simpanField(); Keranjang.buang(t.getAttribute('data-buang')); Router.tampilkan(true, true); });
     ctx.on('[data-kurang]', 'click', function (e, t) { simpanField(); Keranjang.ubah(t.getAttribute('data-kurang'), -1); Router.tampilkan(true, true); });
@@ -339,6 +399,19 @@ Router.daftar('keranjang', {
         return elNama && elNama.focus();
       }
 
+      var kirimAntar = antar.aktif && k.layanan === 'ANTAR';
+      if (kirimAntar && !k.alamat) {
+        toast('Isi alamat pengiriman dulu.', 'bad');
+        var elAl = ctx.el.querySelector('#f-alamat');
+        return elAl && elAl.focus();
+      }
+
+      // Jendela WhatsApp HARUS dibuka di dalam penangan klik ini. Kalau
+      // menunggu balasan server dulu, peramban menganggapnya pop-up dan
+      // memblokirnya. Jadi jendela kosong dibuka sekarang, alamatnya diisi
+      // setelah nomor pesanan diterima.
+      var jendelaWa = kirimAntar ? window.open('', '_blank') : null;
+
       btn.disabled = true;
       btn.innerHTML = '<span class="putar" style="width:18px;height:18px;border-width:2px"></span> Mengirim…';
 
@@ -346,13 +419,24 @@ Router.daftar('keranjang', {
         slug: SLUG,
         no_hp: k.no_hp,
         nama: k.nama,
+        jenis_layanan: kirimAntar ? 'ANTAR' : '',
+        alamat: kirimAntar ? k.alamat : '',
+        catatan: kirimAntar ? k.catatan : '',
         token_idem: 'plg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
         items: k.items.map(function (i) { return { menu_id: i.menu_id, jumlah: i.jumlah }; })
       }).then(function (r) {
+        if (r.antar && r.antar.wa) {
+          var url = tautanWa(r.antar.wa, r.antar.pesan);
+          if (jendelaWa) jendelaWa.location = url;      // jendela yang tadi dibuka
+          else window.open(url, '_blank');              // percobaan kedua bila perlu
+        } else if (jendelaWa) {
+          jendelaWa.close();                            // pesanan ternyata bukan antar
+        }
         HST.konfirmasi = { hasil: r };
         Keranjang.kosongkan();
         Router.pergi('konfirmasi');
       }).catch(function (er) {
+        if (jendelaWa) jendelaWa.close();               // jangan tinggalkan tab kosong
         btn.disabled = false;
         btn.textContent = 'Kirim Pesanan';
         // Isi keranjang sengaja TIDAK dihapus agar pelanggan bisa mencoba lagi
@@ -367,7 +451,7 @@ Router.daftar('keranjang', {
     ctx.pasang();
     ctx.nanti(function () { if (ctx.el.querySelector('#f-hp').value) cekPromo(); });
   }
-});
+}
 
 function bilahAtasPlg(judul, kembali) {
   return '<div class="plg-kepala" style="border-bottom:1px solid var(--sand);padding:14px 16px">' +
@@ -398,9 +482,17 @@ Router.daftar('konfirmasi', {
           ikon('copy', 16) + ' Salin Nomor</button>' +
       '</div>' +
 
-      '<div class="spanduk spanduk-wait mb16" style="text-align:left">' + ikon('cash', 20) +
-        '<div class="spanduk-isi"><b>Bayar di kasir.</b> Kasir akan menanyakan cara pembayaran ' +
-        'dan menghitung kembaliannya.</div></div>' +
+      (r.antar
+        // Pesanan antar: WhatsApp usaha seharusnya sudah terbuka otomatis.
+        // Tombol ini jaring pengaman kalau peramban memblokir jendela baru.
+        ? '<div class="spanduk spanduk-info mb16" style="text-align:left">' + ikon('truck', 20) +
+            '<div class="spanduk-isi"><b>Pesanan antar.</b> Detail pesanan sudah dibuka di ' +
+            'WhatsApp. Kalau belum terkirim, tekan tombol di bawah.</div></div>' +
+          '<button class="btn btn-utama btn-penuh btn-besar mb16" id="kirim-wa">' +
+            ikon('send', 18) + ' Kirim Detail ke WhatsApp</button>'
+        : '<div class="spanduk spanduk-wait mb16" style="text-align:left">' + ikon('cash', 20) +
+            '<div class="spanduk-isi"><b>Bayar di kasir.</b> Kasir akan menanyakan cara pembayaran ' +
+            'dan menghitung kembaliannya.</div></div>') +
 
       '<div class="kartu kartu-pad mb16">' +
         '<div class="antara"><span class="redup-tx">Total yang harus dibayar</span>' +
@@ -418,6 +510,9 @@ Router.daftar('konfirmasi', {
       '</div>';
 
     ctx.on('[data-salin]', 'click', function (e, t) { salin(t.getAttribute('data-salin')); });
+    ctx.on('#kirim-wa', 'click', function () {
+      if (r.antar && r.antar.wa) window.open(tautanWa(r.antar.wa, r.antar.pesan), '_blank');
+    });
     ctx.pasang();
   }
 });

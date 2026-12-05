@@ -235,6 +235,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .radio-kartu:hover { border-color: var(--kabur); }
 .radio-kartu.terpilih { border: 1.5px solid var(--terracotta); box-shadow: 0 0 0 3px rgba(194,102,60,.1); }
+/* Dua pilihan cara terima pesanan, berdampingan di layar HP. */
+.pilih-layanan { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pilih-layanan .radio-kartu {
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  width: 100%; cursor: pointer; font: inherit; color: inherit;
+}
+.pilih-layanan .radio-kartu svg { flex: none; color: var(--driftwood); }
+.pilih-layanan .radio-kartu.terpilih svg { color: var(--terracotta); }
+/* Dua kolom baru muat mulai ±440px. Di bawah itu labelnya membelah baris
+   dan ikonnya terdorong, jadi lebih baik ditumpuk. */
+@media (max-width: 440px) { .pilih-layanan { grid-template-columns: 1fr; } }
 .radio-bulat { width: 22px; height: 22px; flex: none; border: 1.5px solid var(--sand); border-radius: 50%; position: relative; }
 .radio-kartu.terpilih .radio-bulat { border-color: var(--terracotta); }
 .radio-kartu.terpilih .radio-bulat::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--terracotta); }
@@ -372,6 +383,26 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 /* Baris pelanggan yang baru saja diingatkan — ditampilkan lebih pudar
    supaya pemilik langsung melihat mana yang sebaiknya dilewati. */
 .baris-redup > td { opacity: .55; }
+
+/* ---------- Struk ---------- */
+.struk-pratinjau {
+  background: var(--oat); border: 1px dashed var(--sand); border-radius: var(--r-kecil);
+  padding: 14px; max-height: 320px; overflow-y: auto;
+}
+.struk-pratinjau pre {
+  margin: 0; font-family: "Courier New", ui-monospace, monospace;
+  font-size: 12px; line-height: 1.45; white-space: pre; color: var(--cocoa);
+}
+.struk-aksi { display: flex; flex-wrap: wrap; gap: 8px; }
+.struk-aksi .btn { flex: 1 1 auto; min-width: 140px; }
+
+/* Pesanan antar di kartu antrean kasir — alamat harus langsung terlihat. */
+.pk-antar {
+  display: flex; gap: 10px; align-items: flex-start;
+  margin-top: 10px; padding: 10px 12px;
+  background: var(--go-bg); border-radius: var(--r-kecil); color: var(--go-tx);
+}
+.pk-antar svg { flex: none; margin-top: 1px; }
 
 /* ---------- Kolom sandi dengan tombol lihat ---------- */
 .sandi-bungkus { position: relative; display: block; }

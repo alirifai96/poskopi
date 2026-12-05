@@ -202,6 +202,72 @@ hari tidak datang.
 > Pengingat hanya muncul kalau ada promo berstatus AKTIF. Kalau promonya
 > dinonaktifkan, daftarnya kosong dengan sendirinya.
 
+### A8d. Layanan antar (opsional, bawaannya mati)
+
+Fitur ini **mati secara bawaan**. Selama mati, halaman pelanggan sama sekali
+tidak menampilkan pilihan antar maupun form alamat.
+
+Menyalakannya: panel pemilik → **Profil Kedai** → bagian **Layanan Antar**.
+
+1. Isi **Nomor WhatsApp Usaha** lebih dulu. Ke nomor inilah pesanan antar
+   dikirim. Tanpa nomor ini sakelarnya ditolak — pesanan antar tidak akan
+   sampai ke siapa pun.
+2. Isi **Keterangan untuk Pelanggan** bila perlu, misalnya
+   `Ongkir Rp 5.000, area Antapani saja`. Teks ini tampil tepat di atas
+   pilihan Ambil Sendiri / Diantar.
+3. Nyalakan sakelar **Aktifkan**, lalu **Simpan Perubahan**.
+
+Setelah aktif, pelanggan melihat dua pilihan di keranjang. Bila memilih
+**Diantar**, muncul kolom **Alamat Pengiriman** (wajib) dan **Catatan**
+(opsional). Saat menekan **Kirim Pesanan**, dua hal terjadi sekaligus:
+pesanan tercatat di antrean kasir, **dan** WhatsApp pelanggan terbuka dengan
+detail pesanan sudah terisi, tinggal menekan kirim ke nomor usaha Anda.
+
+Di panel kasir, pesanan antar diberi tanda **DIANTAR** beserta alamatnya,
+dan alamat itu ikut tercetak di struk untuk pengantar.
+
+> **Kalau WhatsApp tidak terbuka otomatis:** sebagian peramban memblokir
+> jendela baru. Halaman konfirmasi menyediakan tombol **Kirim Detail ke
+> WhatsApp** sebagai cadangan, dan pesanannya tetap sudah masuk antrean.
+
+> **Ongkos kirim belum dihitung otomatis.** Totalnya hanya harga menu.
+> Sepakati ongkirnya lewat WhatsApp, atau tulis di kolom keterangan.
+
+### A8e. Cetak struk
+
+Struk tersedia dua jalan masuk: otomatis ditawarkan setelah kasir menerima
+pembayaran, dan lewat tombol **Struk** pada pesanan yang sudah selesai di
+halaman Pesanan Masuk.
+
+Ada empat tombol, semuanya dari isi struk yang sama persis:
+
+| Tombol | Keterangan |
+|---|---|
+| **Cetak Bluetooth** | langsung ke printer termal, tanpa aplikasi tambahan |
+| **Cetak** | membuka dialog cetak peramban, ukuran kertas 58mm |
+| **Kirim WhatsApp** | struk sebagai teks ke nomor HP pelanggan |
+| **Salin** | menyalin teks struk |
+
+**Soal printer Bluetooth — baca ini sebelum membeli printer.** Tombol *Cetak
+Bluetooth* memakai Web Bluetooth, yang hanya bisa menjangkau printer
+**Bluetooth LE (BLE)**. Printer termal murah banyak yang masih memakai
+**Bluetooth klasik (SPP)**, dan jenis itu **tidak bisa** dijangkau langsung
+dari peramban mana pun — ini batasan peramban, bukan aplikasi ini.
+
+| Perangkat kasir | Cetak Bluetooth | Cetak (dialog) |
+|---|---|---|
+| Android + Chrome | ✅ bila printernya BLE | ✅ |
+| Windows/Mac + Chrome/Edge | ✅ bila printernya BLE | ✅ |
+| iPhone/iPad (Safari) | ❌ tidak didukung | ✅ |
+
+Kalau printer Anda tidak terdeteksi, pakai tombol **Cetak**. Jalur itu bekerja
+dengan printer apa pun yang sudah terpasang di perangkat — termasuk printer
+Bluetooth klasik yang dipasangkan lewat pengaturan Bluetooth sistem atau
+aplikasi pencetak seperti RawBT.
+
+Teks kaki struk bisa diubah di **Profil Kedai → Struk**. Nama, alamat, dan
+nomor HP kedai di kepala struk diambil dari **Identitas Kedai**.
+
 ### A9. Periksa hasilnya
 
 Pilih fungsi **`periksaLingkungan`** → **▶ Run** → buka Execution log.

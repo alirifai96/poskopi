@@ -369,6 +369,10 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 /* Tab bawah untuk layar kecil */
 .tab-bawah { display: none; }
+/* Baris pelanggan yang baru saja diingatkan — ditampilkan lebih pudar
+   supaya pemilik langsung melihat mana yang sebaiknya dilewati. */
+.baris-redup > td { opacity: .55; }
+
 /* ---------- Kolom sandi dengan tombol lihat ---------- */
 .sandi-bungkus { position: relative; display: block; }
 .sandi-bungkus > .input { width: 100%; padding-right: 46px; }

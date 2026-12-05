@@ -1073,3 +1073,178 @@ Router.daftar('profil', {
     });
   }
 });
+
+/* ==========================================================================
+   PENGINGAT PROMO VIA WHATSAPP
+   --------------------------------------------------------------------------
+   Pesan TIDAK dikirim server. Halaman ini menyiapkan daftar pelanggan yang
+   layak diingatkan beserta teks pesannya; pemilik meninjau, boleh menyunting,
+   lalu menekan kirim dari WhatsApp miliknya sendiri. Tidak perlu WhatsApp
+   Business API, tidak ada biaya per pesan, dan nomor pelanggan tidak pernah
+   dikirim ke pihak ketiga.
+   ========================================================================== */
+
+var JENIS_PENGINGAT = {
+  SIAP:  { label: 'Gratis siap ditukar', kelas: 'l-promo', ikon: 'gift' },
+  DEKAT: { label: 'Hampir dapat gratis', kelas: 'l-wait',  ikon: 'cup' },
+  DIAM:  { label: 'Lama tidak datang',   kelas: 'l-netral', ikon: 'clock' }
+};
+
+/** Tautan wa.me. Nomor sudah tersimpan dalam format 62…, siap dipakai. */
+function tautanWa(noHp, pesan) {
+  return 'https://wa.me/' + String(noHp).replace(/\D/g, '') +
+         '?text=' + encodeURIComponent(pesan);
+}
+
+Router.daftar('pengingat', {
+  judul: 'Pengingat Promo',
+  peran: O,
+  muat: function () { return [['promo.pengingat', { semua: '' }]]; },
+
+  render: function (ctx) {
+    var semua = ctx.st.semua ? '1' : '';
+    return Q('promo.pengingat', { semua: semua }).then(function (d) {
+      if (ctx.basi()) return;
+
+      if (!d.promo_aktif) {
+        ctx.el.innerHTML = '<div class="antara halaman-judul"><h2>Pengingat Promo</h2></div>' +
+          '<div class="panel">' + kosong('gift', 'Belum ada promo yang aktif',
+            'Aktifkan promo di halaman Promo dulu. Pengingat dibuat dari kartu promo pelanggan.') +
+          '</div>';
+        return ctx.pasang();
+      }
+
+      var r = d.ringkas;
+
+      ctx.el.innerHTML = '<div class="antara halaman-judul"><h2>Pengingat Promo</h2>' +
+          '<button class="btn btn-kedua" data-aksi="unduh">' + ikon('download', 18) + ' Unduh CSV</button></div>' +
+
+        '<div class="spanduk spanduk-info">' + ikon('info', 18) +
+          '<div class="spanduk-isi">Pesan dibuka di WhatsApp Anda sendiri dengan teks yang sudah terisi. ' +
+          'Anda masih bisa menyuntingnya sebelum menekan kirim — tidak ada pesan yang terkirim otomatis.</div></div>' +
+
+        '<div class="stat-grid">' +
+          kartuStat('Gratis Siap Ditukar', r.siap) +
+          kartuStat('Hampir Dapat Gratis', r.dekat) +
+          kartuStat('Lama Tidak Datang', r.diam) +
+        '</div>' +
+
+        // .sakelar adalah sakelarnya sendiri (52x30px dengan span sebagai
+        // relnya), jadi teks label harus di LUAR, bukan di dalam span itu.
+        '<div class="filter-bar"><label class="rata gap8">' +
+          '<span class="sakelar"><input type="checkbox" id="f-semua"' +
+            (semua ? ' checked' : '') + '><span></span></span>' +
+          '<span class="kecil">Tampilkan yang baru diingatkan (dalam ' +
+            d.jeda_hari + ' hari terakhir)</span></label></div>' +
+
+        '<div class="panel"><div class="tabel-bungkus"><table class="tabel">' +
+          '<thead><tr><th>Pelanggan</th><th>Nomor HP</th><th>Keadaan</th>' +
+          '<th>Kartu Promo</th><th>Terakhir Beli</th><th>Diingatkan</th><th></th></tr></thead><tbody>' +
+          (d.pelanggan.length ? d.pelanggan.map(function (c) {
+            var j = JENIS_PENGINGAT[c.jenis] || JENIS_PENGINGAT.DIAM;
+            return '<tr' + (c.masih_jeda ? ' class="baris-redup"' : '') + '>' +
+              '<td><b>' + esc(c.nama || '—') + '</b></td>' +
+              '<td class="mono">' + esc(hpTampil(c.no_hp)) + '</td>' +
+              '<td><span class="lencana ' + j.kelas + '">' + esc(j.label) + '</span>' +
+                (c.jenis === 'SIAP' && c.voucher_berlaku
+                  ? '<div class="kecil redup-tx">s/d ' + esc(tgl(c.voucher_berlaku)) + '</div>' : '') +
+              '</td>' +
+              '<td><div class="rata gap8"><div class="bar-mini" style="width:70px"><i style="width:' +
+                Math.round(Math.min(1, c.cup / c.syarat) * 100) + '%;background:var(--caramel)"></i></div>' +
+                '<span class="kecil num">' + c.cup + '/' + c.syarat + '</span></div>' +
+                (c.jenis === 'DEKAT' ? '<div class="kecil redup-tx">kurang ' + c.sisa + ' cup</div>' : '') +
+              '</td>' +
+              '<td class="kecil redup-tx">' + esc(tgl(c.terakhir)) +
+                (c.hari_diam !== null ? '<div class="kecil">' + c.hari_diam + ' hari lalu</div>' : '') + '</td>' +
+              '<td class="kecil redup-tx">' + (c.pengingat_terakhir
+                  ? esc(tgl(c.pengingat_terakhir)) + '<div class="kecil">' + c.hari_sejak_pengingat + ' hari lalu</div>'
+                  : '<span class="redup-tx">belum pernah</span>') + '</td>' +
+              '<td class="aksi-sel"><button class="btn btn-utama btn-kecil" data-aksi="tinjau" ' +
+                'data-hp="' + esc(c.no_hp) + '">' + ikon('send', 16) + ' Tinjau &amp; Kirim</button></td></tr>';
+          }).join('') : '<tr><td colspan="7">' + kosong('check', 'Tidak ada yang perlu diingatkan',
+            'Semua pelanggan sudah diingatkan belakangan ini, atau kartu promonya masih jauh dari syarat.') +
+            '</td></tr>') +
+          '</tbody></table></div>' +
+          '<div class="halaman-nav"><span class="info">' + d.pelanggan.length + ' pelanggan</span></div></div>';
+
+      ctx.on('#f-semua', 'change', function (e) {
+        ctx.st.semua = e.target.checked;
+        Router.tampilkan(true, true);
+      });
+
+      ctx.on('[data-aksi="tinjau"]', 'click', function (e, t) {
+        var hp = t.getAttribute('data-hp'),
+            c = d.pelanggan.filter(function (x) { return x.no_hp === hp; })[0];
+        if (c) modalPengingat(c);
+      });
+
+      ctx.on('[data-aksi="unduh"]', 'click', function () {
+        unduhCsv('pengingat-promo-' + hariIniStr() + '.csv',
+          ['Nama', 'Nomor HP', 'Keadaan', 'Cup', 'Syarat', 'Sisa', 'Voucher',
+           'Berlaku Sampai', 'Terakhir Beli', 'Diingatkan'],
+          d.pelanggan.map(function (c) {
+            return [c.nama, c.no_hp, (JENIS_PENGINGAT[c.jenis] || {}).label || c.jenis,
+                    c.cup, c.syarat, c.sisa, c.voucher, c.voucher_berlaku,
+                    c.terakhir, c.pengingat_terakhir];
+          }));
+      });
+
+      ctx.pasang();
+    });
+  }
+});
+
+/** Tinjau pesan, sunting bila perlu, lalu buka WhatsApp. */
+function modalPengingat(c) {
+  var j = JENIS_PENGINGAT[c.jenis] || JENIS_PENGINGAT.DIAM;
+
+  Modal.buka({
+    judul: 'Pengingat untuk ' + (c.nama || 'pelanggan'),
+    lebar: true,
+    isi: '<div class="ringkas-kotak mb16">' +
+        '<div class="ringkas-baris"><span>Nomor WhatsApp</span>' +
+          '<span class="mono">' + esc(hpTampil(c.no_hp)) + '</span></div>' +
+        '<div class="ringkas-baris"><span>Keadaan</span>' +
+          '<span class="lencana ' + j.kelas + '">' + esc(j.label) + '</span></div>' +
+        '<div class="ringkas-baris"><span>Kartu promo</span>' +
+          '<span class="num">' + c.cup + ' / ' + c.syarat + ' cup</span></div>' +
+        (c.voucher ? '<div class="ringkas-baris"><span>Gelas gratis</span>' +
+          '<span class="num">' + c.voucher + ' (s/d ' + esc(tgl(c.voucher_berlaku)) + ')</span></div>' : '') +
+      '</div>' +
+      (c.masih_jeda
+        ? '<div class="spanduk spanduk-wait">' + ikon('alert', 18) +
+          '<div class="spanduk-isi">Pelanggan ini sudah diingatkan ' + c.hari_sejak_pengingat +
+          ' hari lalu. Mengirim terlalu sering bisa dianggap gangguan.</div></div>'
+        : '') +
+      '<div class="grup"><label class="label" for="pg-pesan">Isi pesan ' +
+        '<span class="redup-tx">(boleh disunting)</span></label>' +
+        '<textarea class="area" id="pg-pesan" rows="9">' + esc(c.pesan) + '</textarea>' +
+        '<div class="bantuan">Tanda bintang membuat teks jadi <b>tebal</b> di WhatsApp.</div></div>',
+    kaki: '<button class="btn btn-kedua" data-tutup>Tutup</button>' +
+          '<button class="btn btn-hantu" id="pg-salin">' + ikon('copy', 16) + ' Salin</button>' +
+          '<button class="btn btn-utama" id="pg-buka">' + ikon('send', 16) + ' Buka WhatsApp</button>',
+    setelah: function (lap) {
+      var ta = lap.querySelector('#pg-pesan');
+
+      lap.querySelector('#pg-salin').addEventListener('click', function () {
+        salin(ta.value);                       // salin() sudah memunculkan toast sendiri
+      });
+
+      lap.querySelector('#pg-buka').addEventListener('click', function () {
+        // Jendela dibuka LANGSUNG di dalam penangan klik. Menunggu balasan
+        // server dulu membuat peramban menganggapnya pop-up dan memblokirnya.
+        var jendela = window.open(tautanWa(c.no_hp, ta.value), '_blank');
+        if (!jendela) toast('Peramban memblokir jendela baru. Pakai tombol Salin.', 'bad');
+
+        Modal.tutup();
+        T('promo.pengingat.tandai', { no_hp: c.no_hp, jenis: c.jenis },
+          { sesudah: [['promo.pengingat', { semua: '' }]] })
+          .then(function () {
+            toast('Dicatat sebagai sudah diingatkan.', 'ok');
+            Router.muatUlang();
+          })
+          .catch(function (er) { toast('WhatsApp terbuka, tapi catatan gagal: ' + er.message, 'bad'); });
+      });
+    }
+  });
+}

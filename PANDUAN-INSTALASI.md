@@ -157,10 +157,79 @@ Tiga angka di bawah ini bisa diubah lewat tab **KONFIG** di spreadsheet master
 > "terlalu banyak percobaan", naikkan `pesanan_per_kedai_maks`. Angka 60 per 10
 > menit itu jauh di atas lalu lintas normal (sekitar 100 transaksi sehari).
 
+### A8c. Pengingat promo via WhatsApp
+
+Pemilik bisa mengirim pengingat ke pelanggan yang kartu promonya sudah penuh
+atau hampir penuh, lewat menu **Pengingat Promo** di panel pemilik.
+
+**Pesan tidak dikirim oleh server.** Aplikasi menyiapkan daftar pelanggan
+beserta teks pesannya; pemilik meninjau, boleh menyunting, lalu menekan
+**Buka WhatsApp** — WhatsApp miliknya terbuka dengan pesan sudah terisi, dan
+pemilik sendiri yang menekan kirim. Jadi tidak perlu WhatsApp Business API,
+tidak ada biaya per pesan, dan nomor pelanggan tidak pernah dikirim ke pihak
+ketiga mana pun.
+
+Pelanggan dikelompokkan jadi tiga:
+
+| Keadaan | Siapa yang masuk |
+|---|---|
+| Gratis siap ditukar | punya voucher yang masih berlaku |
+| Hampir dapat gratis | kurang sedikit lagi dari syarat promo |
+| Lama tidak datang | punya cup terkumpul tapi sudah lama tidak membeli |
+
+Pelanggan yang baru saja diingatkan otomatis disembunyikan supaya tidak
+berubah jadi gangguan. Semuanya bisa disetel lewat tab **KONFIG**:
+
+| kunci | bawaan | arti |
+|---|---|---|
+| `pengingat_jeda_hari` | `7` | jeda minimum sebelum pelanggan yang sama muncul lagi |
+| `pengingat_dekat_sisa` | `3` | dianggap "hampir dapat gratis" bila kurang segini cup |
+| `pengingat_diam_hari` | `14` | dianggap "lama tidak datang" setelah sekian hari |
+| `pesan_pengingat_siap` | (lihat di bawah) | templat pesan untuk voucher siap ditukar |
+| `pesan_pengingat_dekat` | (lihat di bawah) | templat pesan untuk yang hampir dapat gratis |
+| `pesan_pengingat_diam` | (lihat di bawah) | templat pesan untuk yang lama tidak datang |
+
+Templat boleh diganti sesuai gaya bahasa kedai. Kata dalam kurung kurawal
+diganti otomatis:
+
+`{nama}` nama depan pelanggan · `{kedai}` nama kedai · `{cup}` cup terkumpul ·
+`{syarat}` syarat promo · `{sisa}` kurang berapa cup · `{jumlah}` banyaknya
+gelas gratis · `{tgl_berlaku}` batas berlaku voucher · `{hari}` sudah berapa
+hari tidak datang.
+
+> Tanda bintang di sekeliling kata membuatnya **tebal** di WhatsApp.
+
+> Pengingat hanya muncul kalau ada promo berstatus AKTIF. Kalau promonya
+> dinonaktifkan, daftarnya kosong dengan sendirinya.
+
 ### A9. Periksa hasilnya
 
 Pilih fungsi **`periksaLingkungan`** → **▶ Run** → buka Execution log.
 Harus muncul `✅ Spreadsheet master OK` beserta daftar tab dan jumlah pemicu.
+
+---
+
+## MEMPERBARUI KE VERSI BARU
+
+Kalau POSKOPI sudah berjalan dan Anda menerima berkas versi baru:
+
+1. **Backend** — buka editor Apps Script, tempel isi setiap berkas `.gs` yang
+   dikirim menimpa isi berkas lama dengan nama yang sama, lalu **Simpan**.
+2. **Jalankan `migrasiSkema`** — pilih fungsi **`migrasiSkema`** → **▶ Run** →
+   buka Execution log. Fungsi ini menambahkan kolom baru ke spreadsheet master
+   dan ke setiap spreadsheet kedai, lalu membersihkan cache.
+3. **Deploy ulang** — **Deploy** → **Kelola deployment** → ikon pensil →
+   **Versi: New version** → **Deploy**. Tanpa langkah ini, pengguna masih
+   memakai kode yang lama.
+4. **Frontend** — ganti isi folder kerja dengan isi ZIP yang baru (jangan lupa
+   isi ulang `js/config.js`), lalu `git add . && git commit -m "versi baru" &&
+   git push`.
+
+> **Kenapa `migrasiSkema` perlu dijalankan:** versi baru kadang menambah kolom
+> di tabel. Kalau kolomnya belum ada, aplikasi tetap jalan tetapi data baru
+> tersebut tidak tersimpan — tanpa pesan galat apa pun. Fungsi ini hanya
+> menulis ulang baris header dan membuat tab yang belum ada; isi barisnya
+> tidak disentuh, jadi aman dijalankan berulang kali.
 
 ---
 

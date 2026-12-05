@@ -64,12 +64,13 @@ var KELAS_STATUS = {
   BELUM_BAYAR: 'l-wait', TENGGANG: 'l-wait',
   DIPROSES: 'l-go',
   HABIS: 'l-bad', DIBATALKAN: 'l-bad', DITOLAK: 'l-bad', DITANGGUHKAN: 'l-bad',
+  KEDALUWARSA: 'l-netral',
   NONAKTIF: '', KEDALUWARSA: ''
 };
 var TEKS_STATUS = {
   MENUNGGU_VERIFIKASI: 'Menunggu Verifikasi', BELUM_BAYAR: 'Belum Bayar',
   TERVERIFIKASI: 'Terverifikasi', DITANGGUHKAN: 'Ditangguhkan',
-  DIBATALKAN: 'Dibatalkan', DIPROSES: 'Diproses', SELESAI: 'Selesai',
+  DIBATALKAN: 'Dibatalkan', KEDALUWARSA: 'Kedaluwarsa', DIPROSES: 'Diproses', SELESAI: 'Selesai',
   BARU: 'Baru', AKTIF: 'Aktif', NONAKTIF: 'Nonaktif', TENGGANG: 'Masa Tenggang',
   TERSEDIA: 'Tersedia', HABIS: 'Habis', LUNAS: 'Lunas', DITOLAK: 'Ditolak',
   MENUNGGU: 'Menunggu', DISETUJUI: 'Disetujui', TUNAI: 'Tunai',

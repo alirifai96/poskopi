@@ -160,6 +160,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .l-go   { background: var(--go-bg);   color: var(--go-tx); }
 .l-bad  { background: var(--bad-bg);  color: var(--bad-tx); }
 .l-promo{ background: #FBF3E4;        color: var(--wait-tx); }
+.l-netral { background: var(--oat); color: var(--driftwood); }   /* mis. pesanan kedaluwarsa */
 
 /* ---------- Formulir ---------- */
 .grup { margin-bottom: 16px; }
@@ -593,6 +594,7 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 .pesanan-kartu.s-go   { border-left-color: var(--go-tx); }
 .pesanan-kartu.s-ok   { border-left-color: var(--sage); }
 .pesanan-kartu.s-bad  { border-left-color: var(--bad-tx); }
+.pesanan-kartu.s-netral { border-left-color: var(--driftwood); opacity: .7; }
 .pk-promo { background: #FBF3E4; color: var(--wait-tx); font-size: 13px; font-weight: 600; padding: 8px 16px; display: flex; gap: 8px; align-items: center; }
 .pk-isi { padding: 16px; }
 .pk-atas { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

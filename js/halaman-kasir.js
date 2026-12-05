@@ -102,6 +102,7 @@ Router.daftar('antrean', {
 
 function kelasStatusKartu(o) {
   if (o.status_pesanan === 'DIBATALKAN') return 's-bad';
+  if (o.status_pesanan === 'KEDALUWARSA') return 's-netral';
   if (o.status_pesanan === 'SELESAI') return 's-ok';
   return 's-wait';
 }

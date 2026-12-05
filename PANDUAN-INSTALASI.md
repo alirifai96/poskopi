@@ -130,6 +130,33 @@ disiapkan sebelum ada yang membukanya.
 > batas. Kalau jumlah kedai bertambah banyak dan kuota mulai penuh, matikan dengan
 > menjalankan **`hapusPemicuHangat`**.
 
+### A8b. Kedaluwarsa pesanan (sudah aktif otomatis)
+
+Halaman pesanan pelanggan terbuka untuk siapa saja tanpa akun. Supaya antrean
+kasir tidak bisa dipadati pesanan iseng, pesanan yang tidak pernah diproses
+akan gugur sendiri — ini **sudah berjalan** lewat pemicu dari langkah A8 dan
+pemicu harian, tanpa pengaturan tambahan.
+
+Pesanan yang gugur **tidak dihapus**. Statusnya berubah jadi `KEDALUWARSA`,
+jadi tetap bisa ditelusuri di laporan, dan tidak lagi dihitung sebagai omzet.
+
+Tiga angka di bawah ini bisa diubah lewat tab **KONFIG** di spreadsheet master
+(isi kolom `kunci` dan `nilai`). Kalau barisnya tidak ada, nilai bawaan dipakai.
+
+| kunci | bawaan | arti |
+|---|---|---|
+| `pesanan_kedaluwarsa_menit` | `120` | umur pesanan yang belum diproses. Isi `0` untuk mematikan fitur ini |
+| `pesanan_tertunda_maks` | `5` | berapa pesanan menggantung yang boleh dimiliki satu nomor HP |
+| `pesanan_per_kedai_maks` | `60` | pesanan baru per kedai per 10 menit, berapa pun nomor HP yang dipakai |
+
+> **Menyetel `pesanan_kedaluwarsa_menit`:** isi lebih lama dari jeda terburuk
+> antara pelanggan memesan dan kasir menekan terima. Kalau diisi terlalu pendek,
+> pesanan pembeli sungguhan ikut gugur saat kedai sedang ramai.
+
+> **Kalau kedai sangat ramai** dan pembeli sungguhan mulai ditolak dengan pesan
+> "terlalu banyak percobaan", naikkan `pesanan_per_kedai_maks`. Angka 60 per 10
+> menit itu jauh di atas lalu lintas normal (sekitar 100 transaksi sehari).
+
 ### A9. Periksa hasilnya
 
 Pilih fungsi **`periksaLingkungan`** → **▶ Run** → buka Execution log.

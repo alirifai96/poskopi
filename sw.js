@@ -9,7 +9,7 @@
    hanya untuk berkas tampilan (HTML, CSS, JS, font).
    ========================================================================== */
 
-var VERSI = 'poskopi-1.0.4';   // naikkan setiap rilis agar cache lama dibuang
+var VERSI = 'poskopi-1.0.5';   // naikkan setiap rilis agar cache lama dibuang
 
 var ASET = [
   './',

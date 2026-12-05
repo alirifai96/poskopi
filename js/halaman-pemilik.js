@@ -719,7 +719,9 @@ Router.daftar('laporan', {
         kartuStat('Cup Terjual', s.cup) +
         '<div class="stat"><div class="stat-label">Nilai Promo</div>' +
           '<div class="stat-nilai num" style="color:var(--wait-tx)">' + rp(s.nilai_promo) + '</div>' +
-          (s.dibatalkan ? '<div class="stat-delta">' + s.dibatalkan + ' transaksi dibatalkan</div>' : '') + '</div>' +
+          (s.dibatalkan ? '<div class="stat-delta">' + s.dibatalkan + ' transaksi dibatalkan</div>' : '') +
+          (s.kedaluwarsa ? '<div class="stat-delta">' + s.kedaluwarsa +
+            ' pesanan kedaluwarsa (tidak pernah diproses)</div>' : '') + '</div>' +
       '</div>';
 
       html += '<div class="panel"><div class="panel-kepala"><h3>Omzet per Hari</h3></div>' +
@@ -778,7 +780,7 @@ Router.daftar('laporan', {
         '</tbody></table></div>' +
         '<div class="halaman-nav"><span class="info">Menampilkan ' + Math.min(200, d.transaksi.length) +
           ' dari ' + d.transaksi.length + ' transaksi</span>' +
-          '<span class="info">Transaksi dibatalkan tidak dihitung dalam omzet.</span></div></div>';
+          '<span class="info">Transaksi dibatalkan dan pesanan kedaluwarsa tidak dihitung dalam omzet.</span></div></div>';
 
       ctx.el.innerHTML = html;
 

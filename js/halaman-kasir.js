@@ -378,15 +378,34 @@ function modalBayar(o, bayarInfo) {
         '<button class="btn btn-kecil btn-kedua" data-aksi-v="batal">Batal</button></div>';
     }
     if (mode === 'pilih') {
+      /* Pemilik bisa membatasi produk mana yang boleh diambil gratis. Item di
+         luar daftar itu tetap DITAMPILKAN, tapi tidak bisa dipilih dan diberi
+         alasannya — disembunyikan begitu saja akan membuat kasir mengira
+         pesanannya tidak lengkap, dan pelanggan tidak mendapat penjelasan. */
+      var bisa = o.items.filter(function (i) { return !i.gratis && i.boleh_klaim !== false; }),
+          takBisa = o.items.filter(function (i) { return !i.gratis && i.boleh_klaim === false; });
+
       return '<div class="kartu kartu-pad mb16" style="border-color:var(--caramel)">' +
         '<div class="tebal mb8">Gelas mana yang digratiskan?</div>' +
-        o.items.filter(function (i) { return !i.gratis; }).map(function (i) {
+        (bisa.length ? '' :
+          '<div class="spanduk spanduk-wait mb8">' + ikon('info', 18) +
+          '<div class="spanduk-isi">Tidak ada item di pesanan ini yang termasuk produk ' +
+          'yang bisa diklaim gratis. Voucher pelanggan tetap tersimpan dan bisa ' +
+          'dipakai di pembelian berikutnya.</div></div>') +
+        bisa.map(function (i) {
           return '<div class="radio-kartu" data-aksi-v="pilih" data-item="' + esc(i.id) + '">' +
             '<div class="radio-bulat"></div><div style="flex:1">' +
             '<div class="radio-judul">' + esc(i.nama) + '</div>' +
             '<div class="radio-ket">' + rp(i.harga) + ' · dipesan ' + i.jumlah + '</div></div></div>';
         }).join('') +
-        '<button class="btn btn-hantu btn-kecil btn-penuh" data-aksi-v="tutup">Batal</button></div>';
+        takBisa.map(function (i) {
+          return '<div class="radio-kartu mati-klaim">' +
+            '<div class="radio-bulat"></div><div style="flex:1">' +
+            '<div class="radio-judul">' + esc(i.nama) + '</div>' +
+            '<div class="radio-ket">Tidak termasuk produk yang bisa diklaim</div></div></div>';
+        }).join('') +
+        '<button class="btn btn-hantu btn-kecil btn-penuh" data-aksi-v="tutup">' +
+        (bisa.length ? 'Batal' : 'Tutup') + '</button></div>';
     }
     return '<div class="promo-sorot mb16">' + ikon('gift', 20) +
       '<div class="tx">Pelanggan punya ' + o.voucher_pelanggan + ' gelas gratis</div>' +

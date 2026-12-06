@@ -846,3 +846,27 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 .daftar-masalah { margin: 6px 0 0; padding-left: 18px; }
 .daftar-masalah li { margin-bottom: 4px; }
 .daftar-masalah code { font-size: 12px; }
+
+/* ── Pemilih produk yang bisa diklaim gratis ─────────────────────────────── */
+.klaim-daftar {
+  margin-top: 10px; border: 1px solid var(--sand); border-radius: var(--r-kartu);
+  background: var(--putih); max-height: 300px; overflow-y: auto;
+}
+.klaim-kepala {
+  padding: 10px 12px; border-bottom: 1px solid var(--oat);
+  position: sticky; top: 0; background: var(--putih); z-index: 1;
+}
+.klaim-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-bottom: 1px solid var(--oat); cursor: pointer;
+}
+.klaim-item:last-child { border-bottom: none; }
+.klaim-item:hover { background: var(--oat); }
+.klaim-item input { flex: none; width: 18px; height: 18px; accent-color: var(--terracotta); }
+/* min-width:0 + anywhere: nama menu panjang membungkus, tidak melebarkan baris. */
+.klaim-item .nm { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.bad-tx { color: var(--bad-tx); }
+/* Item yang tidak boleh diklaim: tetap terlihat, tapi jelas tidak bisa dipilih. */
+.radio-kartu.mati-klaim { opacity: .5; cursor: not-allowed; }
+.radio-kartu.mati-klaim:hover { border-color: var(--sand); }
+.radio-kartu.mati-klaim .radio-ket { color: var(--bad-tx); }

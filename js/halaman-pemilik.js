@@ -348,8 +348,12 @@ Router.daftar('promo-kelola', {
       if (ctx.basi()) return;
       var p = d.promo || {
         nama: 'Beli 10 Gratis 1', syarat: 10, berlaku_hari: 90,
-        cakupan: 'SEMUA_IKUT_PROMO', tgl_mulai: hariIniStr(), tgl_akhir: '', status: 'AKTIF'
+        cakupan: 'SEMUA_IKUT_PROMO', tgl_mulai: hariIniStr(), tgl_akhir: '', status: 'AKTIF',
+        klaim_semua: true, klaim_menu: []
       };
+      var menuKedai = d.menu || [],
+          terpilihKlaim = {};
+      (p.klaim_menu || []).forEach(function (id) { terpilihKlaim[id] = 1; });
 
       ctx.el.innerHTML = '<div class="antara halaman-judul"><h2>Promo</h2>' +
         '<label class="rata gap8"><span class="kecil tebal">Promo Aktif</span>' +
@@ -368,13 +372,42 @@ Router.daftar('promo-kelola', {
                   '<span class="kecil redup-tx" style="white-space:nowrap">hari</span></div></div>' +
               '</div>' +
               '<div class="grup"><label class="label">Dihitung Berdasarkan</label>' +
-                '<div class="radio-kartu pilih"><div class="radio-bulat"></div><div>' +
+                '<div class="radio-kartu terpilih"><div class="radio-bulat"></div><div>' +
                 '<div class="radio-judul">Per Cup</div>' +
                 '<div class="radio-ket">1 pesanan berisi 3 gelas menambah 3 cup.</div></div></div></div>' +
-              '<div class="grup"><label class="label">Cakupan Menu</label>' +
-                '<div class="radio-kartu pilih"><div class="radio-bulat"></div><div>' +
+              '<div class="grup"><label class="label">Cakupan Menu <span class="redup-tx">(pengumpulan cup)</span></label>' +
+                '<div class="radio-kartu terpilih"><div class="radio-bulat"></div><div>' +
                 '<div class="radio-judul">Semua menu bertanda "Ikut Promo"</div>' +
                 '<div class="radio-ket">Atur per menu di halaman Menu & Kategori.</div></div></div></div>' +
+
+              '<div class="grup"><label class="label">Produk yang Bisa Diklaim Gratis</label>' +
+                '<div class="radio-kartu klaim-mode' + (p.klaim_semua ? ' terpilih' : '') + '" data-klaim="semua">' +
+                  '<div class="radio-bulat"></div><div>' +
+                  '<div class="radio-judul">Semua produk</div>' +
+                  '<div class="radio-ket">Pelanggan bebas memilih menu apa pun saat menukar voucher.</div>' +
+                '</div></div>' +
+                '<div class="radio-kartu klaim-mode' + (p.klaim_semua ? '' : ' terpilih') + '" data-klaim="pilih">' +
+                  '<div class="radio-bulat"></div><div>' +
+                  '<div class="radio-judul">Produk tertentu saja</div>' +
+                  '<div class="radio-ket">Hanya menu yang dicentang di bawah yang bisa diambil gratis.</div>' +
+                '</div></div>' +
+                '<div id="klaim-daftar" class="klaim-daftar"' + (p.klaim_semua ? ' hidden' : '') + '>' +
+                  (menuKedai.length
+                    ? '<div class="antara klaim-kepala"><span class="kecil tebal" id="klaim-hitung"></span>' +
+                        '<span class="rata gap8">' +
+                        '<button type="button" class="tautan-btn" id="klaim-semua-btn">Pilih semua</button>' +
+                        '<button type="button" class="tautan-btn" id="klaim-kosong-btn">Kosongkan</button>' +
+                        '</span></div>' +
+                      menuKedai.map(function (m) {
+                        return '<label class="klaim-item"><input type="checkbox" class="klaim-cek" value="' +
+                          esc(m.id) + '"' + (terpilihKlaim[m.id] ? ' checked' : '') + '>' +
+                          '<span class="nm">' + esc(m.nama) + '</span>' +
+                          '<span class="kecil redup-tx">' + rp(m.harga) + '</span></label>';
+                      }).join('')
+                    : '<div class="bantuan">Belum ada menu aktif. Tambahkan menu dulu di halaman ' +
+                      'Menu &amp; Kategori sebelum membatasi produk klaim.</div>') +
+                '</div>' +
+              '</div>' +
               '<div class="baris2">' +
                 '<div class="grup"><label class="label" for="p-mulai">Tanggal Mulai</label>' +
                   '<input class="input" id="p-mulai" type="date" value="' + esc(String(p.tgl_mulai).slice(0, 10)) + '"></div>' +
@@ -414,6 +447,40 @@ Router.daftar('promo-kelola', {
       ctx.on('#p-syarat', 'input', perbaruiPratinjau);
       ctx.on('#p-nama', 'input', perbaruiPratinjau);
 
+      // --- Pemilih produk yang bisa diklaim gratis ---------------------------
+      function klaimSemua() {
+        var k = ctx.el.querySelector('.klaim-mode[data-klaim="semua"]');
+        return !!(k && k.classList.contains('terpilih'));
+      }
+      function cek() { return [].slice.call(ctx.el.querySelectorAll('.klaim-cek')); }
+      function perbaruiHitung() {
+        var el = ctx.el.querySelector('#klaim-hitung');
+        if (!el) return;
+        var n = cek().filter(function (c) { return c.checked; }).length;
+        el.textContent = n + ' dari ' + cek().length + ' produk dipilih';
+        /* Nol produk dipilih berarti voucher yang sudah terbit tidak bisa
+           dipakai sama sekali. Ditandai di sini, bukan hanya ditolak server
+           saat menyimpan. */
+        el.className = n ? 'kecil tebal' : 'kecil tebal bad-tx';
+      }
+      function setMode(mode) {
+        [].slice.call(ctx.el.querySelectorAll('.klaim-mode')).forEach(function (k) {
+          k.classList.toggle('terpilih', k.getAttribute('data-klaim') === mode);
+        });
+        var daftar = ctx.el.querySelector('#klaim-daftar');
+        if (daftar) daftar.hidden = (mode === 'semua');
+        perbaruiHitung();
+      }
+      ctx.on('.klaim-mode', 'click', function (e, el) { setMode(el.getAttribute('data-klaim')); });
+      ctx.on('.klaim-cek', 'change', perbaruiHitung);
+      ctx.on('#klaim-semua-btn', 'click', function () {
+        cek().forEach(function (c) { c.checked = true; }); perbaruiHitung();
+      });
+      ctx.on('#klaim-kosong-btn', 'click', function () {
+        cek().forEach(function (c) { c.checked = false; }); perbaruiHitung();
+      });
+      perbaruiHitung();
+
       ctx.on('#p-simpan', 'click', function (e, btn) {
         btn.disabled = true; btn.textContent = 'Menyimpan…';
         T('promo.simpan', {
@@ -421,6 +488,9 @@ Router.daftar('promo-kelola', {
           syarat: parseInt(ctx.el.querySelector('#p-syarat').value, 10) || 10,
           berlaku_hari: parseInt(ctx.el.querySelector('#p-hari').value, 10) || 90,
           cakupan: 'SEMUA_IKUT_PROMO',
+          klaim_semua: klaimSemua(),
+          klaim_menu: cek().filter(function (c) { return c.checked; })
+                           .map(function (c) { return c.value; }),
           tgl_mulai: ctx.el.querySelector('#p-mulai').value,
           tgl_akhir: ctx.el.querySelector('#p-akhir').value,
           aktif: ctx.el.querySelector('#p-aktif').checked

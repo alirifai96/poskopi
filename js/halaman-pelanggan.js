@@ -641,6 +641,17 @@ Router.daftar('promo', {
             '<div class="kecil redup-tx">Berlaku s.d. ' + tgl(tglV) + '</div></div></div>';
         }).join('') : '<div class="ringkas-kotak kecil redup-tx mb16">Belum ada voucher.</div>';
 
+        /* Batasan produk klaim ditampilkan di sini, bukan hanya di meja kasir:
+           pelanggan yang datang mengira bisa menukar apa saja lalu ditolak
+           adalah kekecewaan yang bisa dihindari dengan satu baris. */
+        if (p.klaim && p.klaim.semua === false && p.klaim.menu.length) {
+          html += '<div class="kartu kartu-pad mb16">' +
+            '<div class="kecil tebal mb8">Bisa ditukar dengan:</div>' +
+            '<div class="chip-baris">' + p.klaim.menu.map(function (n) {
+              return '<span class="chip">' + esc(n) + '</span>';
+            }).join('') + '</div></div>';
+        }
+
         if (v.length) {
           html += '<div class="bantuan mb16">Tunjukkan layar ini ke kasir saat memesan.</div>';
         }

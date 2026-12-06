@@ -45,6 +45,6 @@ window.CONFIG = {
     projectId: 'poskopi-id',
     messagingSenderId: '593113777617',
     appId: '1:593113777617:web:11913bc34c0595f09d4cf0',
-    vapidKey: 'G-QQEWZRGPTX'
+    vapidKey: 'BIZ_EKzM6XQHV0GJmwS-WGFuvJmmukUOeX2yc-2fKPNHG-GSg8986ajLJlFlvqwFqDQyNQCOoKgM177AjfVHHYE'
   }
 };

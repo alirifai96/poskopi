@@ -1031,8 +1031,43 @@ var PESAN_DORONG = {
     'Chrome. Coba buka poskopi.id di Chrome.',
   'ditolak':
     'Izin notifikasi ditolak. Buka pengaturan situs di peramban, izinkan ' +
-    'Notifikasi untuk poskopi.id, lalu coba lagi.'
+    'Notifikasi untuk poskopi.id, lalu coba lagi.',
+  'konfig-salah':
+    'Server Google menolak pendaftarannya karena kolom berikut di js/config.js —'
 };
+
+/* Galat dari SDK Firebase datang sebagai kode pendek berbahasa Inggris, atau
+   sebagai "400 INVALID_ARGUMENT" mentah dari servernya. Keduanya benar tapi
+   tidak memberi tahu apa yang harus diperbaiki. Dipetakan di sini. */
+var PESAN_FCM = {
+  'messaging/token-subscribe-failed':
+    'Google menolak pendaftaran perangkat ini. Hampir selalu karena kunci ' +
+    'VAPID salah, atau kolom konfigurasi Firebase berasal dari dua proyek ' +
+    'yang berbeda. Periksa vapidKey, appId, dan messagingSenderId di ' +
+    'js/config.js.',
+  'messaging/invalid-vapid-key':
+    'Kunci VAPID tidak sah. Salin ulang kunci publik dari Firebase Console → ' +
+    'Project settings → Cloud Messaging → Web Push certificates.',
+  'messaging/failed-service-worker-registration':
+    'Service worker gagal dimuat. Pastikan sw.js ada di akar situs dan ' +
+    'situsnya diakses lewat HTTPS.',
+  'messaging/unsupported-browser':
+    'Peramban ini tidak mendukung notifikasi web.',
+  'messaging/permission-blocked':
+    'Notifikasi diblokir untuk situs ini di pengaturan peramban.'
+};
+
+/** Galat apa pun dari proses pendaftaran, diterjemahkan seadanya mungkin. */
+function pesanGalatFcm_(e) {
+  var kode = (e && e.code) || '', teks = String((e && e.message) || e || '');
+  if (PESAN_FCM[kode]) return PESAN_FCM[kode];
+  if (/INVALID_ARGUMENT|\b400\b/.test(teks)) return PESAN_FCM['messaging/token-subscribe-failed'];
+  if (/401|403|PERMISSION_DENIED|UNAUTHENTICATED/.test(teks)) {
+    return 'Google menolak permintaan ini (izin). Pastikan Cloud Messaging API ' +
+           'sudah aktif di proyek Firebase, lalu coba lagi.';
+  }
+  return teks || 'Pendaftaran notifikasi gagal tanpa keterangan.';
+}
 
 var Dorong = {
   _sdk: null,
@@ -1047,6 +1082,66 @@ var Dorong = {
   didukung: function () {
     return 'serviceWorker' in navigator && 'PushManager' in window &&
            Notifikasi.didukung();
+  },
+
+  /**
+   * Memeriksa BENTUK tiap kolom konfigurasi Firebase sebelum apa pun dikirim.
+   *
+   * Tanpa ini, satu kolom yang salah tempel hanya muncul sebagai
+   * "400 INVALID_ARGUMENT" dari server Google — galat yang benar, tapi tidak
+   * memberi tahu kolom mana yang salah. Keempat bentuk di bawah punya pola
+   * tetap, jadi sebagian besar salah tempel bisa ditangkap di sini, sebelum
+   * jaringan tersentuh.
+   *
+   * Mengembalikan daftar { kolom, masalah }; kosong berarti bentuknya wajar.
+   */
+  periksaKonfig: function () {
+    var f = (typeof CFG !== 'undefined' && CFG.FIREBASE) || {}, m = [];
+    function ada(k) { return String(f[k] || '').trim(); }
+
+    var apiKey = ada('apiKey');
+    if (!apiKey) m.push({ kolom: 'apiKey', masalah: 'masih kosong' });
+    else if (apiKey.indexOf('AIza') !== 0)
+      m.push({ kolom: 'apiKey', masalah: 'seharusnya diawali "AIza"' });
+
+    var proyek = ada('projectId');
+    if (!proyek) m.push({ kolom: 'projectId', masalah: 'masih kosong' });
+    else if (!/^[a-z][a-z0-9-]{4,29}$/.test(proyek))
+      m.push({ kolom: 'projectId', masalah: 'hanya huruf kecil, angka, dan tanda hubung' });
+
+    var pengirim = ada('messagingSenderId');
+    if (!pengirim) m.push({ kolom: 'messagingSenderId', masalah: 'masih kosong' });
+    else if (!/^[0-9]{8,16}$/.test(pengirim))
+      m.push({ kolom: 'messagingSenderId', masalah: 'seharusnya angka saja' });
+
+    /* appId memuat ulang messagingSenderId di tengahnya. Kalau keduanya
+       berbeda, berarti kolomnya disalin dari dua aplikasi Firebase yang
+       berlainan — penyebab 400 yang paling sulit dilihat dengan mata. */
+    var appId = ada('appId');
+    if (!appId) m.push({ kolom: 'appId', masalah: 'masih kosong' });
+    else if (!/^1:[0-9]+:web:[0-9a-zA-Z]+$/.test(appId))
+      m.push({ kolom: 'appId', masalah: 'bentuknya harus 1:<angka>:web:<kode>' });
+    else if (pengirim && appId.split(':')[1] !== pengirim)
+      m.push({ kolom: 'appId', masalah: 'angka di dalamnya (' + appId.split(':')[1] +
+        ') tidak sama dengan messagingSenderId (' + pengirim + ') — dua proyek berbeda' });
+
+    /* Kunci VAPID adalah kunci publik P-256 65 bita dalam base64 URL-safe:
+       selalu 87 karakter dan diawali huruf B. Kolom inilah yang paling sering
+       terisi nilai lain (Server key, Web API key, atau kunci privatnya). */
+    var vapid = ada('vapidKey');
+    if (!vapid) m.push({ kolom: 'vapidKey', masalah: 'masih kosong' });
+    else if (!/^[A-Za-z0-9_-]+$/.test(vapid))
+      m.push({ kolom: 'vapidKey', masalah: 'ada spasi atau karakter yang tidak sah' });
+    else if (vapid.charAt(0) !== 'B' || vapid.length !== 87)
+      m.push({ kolom: 'vapidKey', masalah: 'panjangnya ' + vapid.length +
+        ' karakter, seharusnya 87 dan diawali huruf B — pastikan ini kunci ' +
+        'publik "Web Push certificates", bukan Server key atau Web API key' });
+
+    var domain = ada('authDomain');
+    if (domain && proyek && domain.indexOf(proyek) !== 0)
+      m.push({ kolom: 'authDomain', masalah: 'seharusnya ' + proyek + '.firebaseapp.com' });
+
+    return m;
   },
 
   /**
@@ -1085,6 +1180,9 @@ var Dorong = {
     if (!('serviceWorker' in navigator)) return 'tak-didukung';
     if (this.perluHomeScreen()) return 'ios-layar-utama';
     if (Notifikasi.izin() === 'denied') return 'diblokir';
+    /* Diperiksa paling akhir: selama lingkungannya sendiri belum bisa, kolom
+       konfigurasi yang salah belum jadi hambatan yang perlu dilaporkan. */
+    if (this.periksaKonfig().length) return 'konfig-salah';
     return '';
   },
 
@@ -1147,9 +1245,18 @@ var Dorong = {
    * Nyalakan di perangkat ini. HARUS dipanggil dari penangan klik:
    * permintaan izin yang tidak berasal dari tindakan pengguna ditolak.
    */
+  /** Pesan lengkap untuk satu kode kendala, termasuk rinciannya bila ada. */
+  pesan: function (kode) {
+    var dasar = PESAN_DORONG[kode] || PESAN_DORONG['tak-didukung'];
+    if (kode !== 'konfig-salah') return dasar;
+    return dasar + ' ' + this.periksaKonfig().map(function (x) {
+      return x.kolom + ': ' + x.masalah;
+    }).join('; ') + '.';
+  },
+
   nyalakan: function () {
     var self = this, k = this.kendala();
-    if (k) return Promise.reject(new Error(PESAN_DORONG[k] || PESAN_DORONG['tak-didukung']));
+    if (k) return Promise.reject(new Error(this.pesan(k)));
 
     return Notifikasi.minta().then(function (izin) {
       if (izin === 'granted') return navigator.serviceWorker.ready;
@@ -1165,6 +1272,13 @@ var Dorong = {
           vapidKey: CFG.FIREBASE.vapidKey,
           serviceWorkerRegistration: reg
         });
+      /* Di sinilah 400 INVALID_ARGUMENT muncul. Diterjemahkan ke penyebabnya,
+         dan galat aslinya tetap dicatat ke konsol untuk ditelusuri. */
+      }).catch(function (e) {
+        console.warn('getToken gagal:', e && (e.code || ''), e && e.message);
+        var baru = new Error(pesanGalatFcm_(e));
+        baru.asli = e;
+        throw baru;
       });
     }).then(function (token) {
       if (!token) throw new Error('Perangkat ini tidak mengembalikan token notifikasi.');

@@ -1097,10 +1097,46 @@ function panelDiagnosa() {
       : '<span class="kecil">' + esc(teks) + '</span>';
     return '<div class="ringkas-baris"><span>' + LBL[k] + '</span>' + isi + '</div>';
   }).join('');
+  /* Proyek sisi server diisi belakangan (perlu satu panggilan). Dua proyek
+     yang berbeda antara js/config.js dan Script Properties adalah penyebab
+     400 INVALID_ARGUMENT yang tidak terlihat dari sisi mana pun sendirian. */
+  var proyekApl = (typeof CFG !== 'undefined' && CFG.FIREBASE && CFG.FIREBASE.projectId) || '';
+  baris += '<div class="ringkas-baris"><span>Proyek Firebase (aplikasi)</span>' +
+    '<span class="kecil">' + esc(proyekApl || '—') + '</span></div>' +
+    '<div class="ringkas-baris"><span>Proyek Firebase (server)</span>' +
+    '<span class="kecil" id="dg-proyek">memeriksa…</span></div>';
+
+  var masalah = Dorong.periksaKonfig();
+  var daftarMasalah = masalah.length
+    ? '<div class="spanduk spanduk-bad mt8">' + ikon('alert', 18) +
+      '<div class="spanduk-isi"><b>Kolom di js/config.js yang perlu diperbaiki:</b>' +
+      '<ul class="daftar-masalah">' + masalah.map(function (x) {
+        return '<li><code>' + esc(x.kolom) + '</code> — ' + esc(x.masalah) + '</li>';
+      }).join('') + '</ul></div></div>'
+    : '';
+
   return '<details class="diagnosa mt16"><summary>Rincian teknis perangkat ini</summary>' +
-    '<div class="ringkas-kotak mt8">' + baris + '</div>' +
+    '<div class="ringkas-kotak mt8">' + baris + '</div>' + daftarMasalah +
     '<div class="bantuan mt8">Tunjukkan daftar ini bila melaporkan masalah ' +
     'notifikasi — isinya menjelaskan penyebabnya.</div></details>';
+}
+
+/* Mengisi baris "Proyek Firebase (server)" dan menandainya bila berbeda dari
+   yang tertulis di js/config.js. */
+function isiProyekServer(lap) {
+  var sel = lap.querySelector('#dg-proyek');
+  if (!sel) return;
+  Q('kasir.perangkat.proyek', {}, { diam: true }).then(function (d) {
+    var server = (d && d.proyek) || '';
+    var apl = (typeof CFG !== 'undefined' && CFG.FIREBASE && CFG.FIREBASE.projectId) || '';
+    if (!server) { sel.className = 'lencana l-bad'; sel.textContent = 'belum diisi'; }
+    else if (apl && server !== apl) {
+      sel.className = 'lencana l-bad';
+      sel.textContent = server + ' ≠ aplikasi';
+    } else { sel.className = 'kecil'; sel.textContent = server; }
+  }).catch(function () {
+    sel.className = 'kecil'; sel.textContent = 'tidak terbaca';
+  });
 }
 
 function modalDorong() {
@@ -1113,14 +1149,17 @@ function modalDorong() {
     'apk-webview':     ['bad',  'alert', 'Tidak tersedia di aplikasi APK ini.'],
     'tak-didukung':    ['wait', 'info', 'Tidak didukung perangkat ini.'],
     'ios-layar-utama': ['wait', 'info', 'Satu langkah lagi di iPhone/iPad.'],
-    'diblokir':        ['bad',  'alert', 'Diblokir peramban.']
+    'diblokir':        ['bad',  'alert', 'Diblokir peramban.'],
+    'konfig-salah':    ['bad',  'alert', 'Konfigurasi Firebase belum benar.']
   };
 
   var keadaan;
   if (kendala) {
     var h = KEPALA[kendala] || KEPALA['tak-didukung'];
+    /* Dorong.pesan() sudah memuat rincian kolom untuk konfig-salah, jadi
+       penyebabnya terbaca di spanduk, tanpa harus membuka panel diagnosa. */
     keadaan = '<div class="spanduk spanduk-' + h[0] + '">' + ikon(h[1], 18) +
-      '<div class="spanduk-isi"><b>' + h[2] + '</b> ' + esc(PESAN_DORONG[kendala]) +
+      '<div class="spanduk-isi"><b>' + h[2] + '</b> ' + esc(Dorong.pesan(kendala)) +
       '</div></div>';
   } else if (aktif) {
     keadaan = '<div class="spanduk spanduk-ok">' + ikon('check', 18) +
@@ -1145,7 +1184,7 @@ function modalDorong() {
           esc(Dorong.namaPerangkat()) + '</span></div>' +
       '</div>' +
       '<div class="bantuan mt8">Bunyi bel dan judul berkedip hanya bekerja selama tab ' +
-      'POSKOPI terbuka. Notifikasi di luar aplikasi tetap sampai walau tabnya ditutup.</div>' +
+      'poskopi.id terbuka. Notifikasi di luar aplikasi tetap sampai walau tabnya ditutup.</div>' +
       panelDiagnosa(),
     kaki: '<button class="btn btn-kedua" data-tutup>Tutup</button>' +
       (aktif
@@ -1154,6 +1193,7 @@ function modalDorong() {
         : (bisaNyala
             ? '<button class="btn btn-utama" id="dg-nyala">Nyalakan</button>' : '')),
     setelah: function (lap) {
+      isiProyekServer(lap);
       var bNyala = lap.querySelector('#dg-nyala');
       if (bNyala) bNyala.addEventListener('click', function () {
         bNyala.disabled = true;

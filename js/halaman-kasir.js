@@ -1059,35 +1059,76 @@ function modalVoucherBaru(nama, jumlah, sisaCup) {
    bermacam-macam: belum disiapkan, perlu Home Screen di iPhone, sudah
    diblokir peramban, atau sudah aktif dan ingin diuji.
    ========================================================================== */
+/* Panel diagnosa: dilipat, hanya dibuka saat ada yang perlu dilaporkan.
+   Tanpa ini, "kenapa notifikasi tidak bisa" hanya bisa ditebak dari jauh —
+   keadaan sebenarnya ada di perangkat kasir, bukan di sini. */
+function panelDiagnosa() {
+  var d = Dorong.diagnosa();
+  var LBL = {
+    lingkungan: 'Dijalankan dari',
+    notification: 'API Notification',
+    push: 'API Push',
+    serviceWorker: 'Service worker',
+    izin: 'Status izin',
+    firebase: 'Kunci Firebase',
+    aman: 'Koneksi aman (HTTPS)'
+  };
+  var NAMA_LING = {
+    'apk-webview': 'Aplikasi APK (WebView)',
+    'apk-chrome': 'Aplikasi APK (Chrome)',
+    'peramban': 'Peramban'
+  };
+  var NAMA_IZIN = {
+    'default': 'belum ditanyakan', 'granted': 'diberikan',
+    'denied': 'diblokir', 'tidak ada API': 'tidak ada API'
+  };
+  var baris = Object.keys(LBL).map(function (k) {
+    var v = d[k], teks;
+    if (k === 'lingkungan') teks = NAMA_LING[v] || v;
+    else if (k === 'izin') teks = NAMA_IZIN[v] || v;
+    else if (v === true) teks = 'Ada';
+    else if (v === false) teks = 'Tidak ada';
+    else if (v === null) teks = '\u2014';
+    else teks = String(v);
+    /* Hanya ada/tidak-ada yang diberi lencana; sisanya teks biasa agar yang
+       perlu diperhatikan langsung terlihat. */
+    var isi = (typeof v === 'boolean')
+      ? '<span class="lencana ' + (v ? 'l-ok' : 'l-bad') + '">' + esc(teks) + '</span>'
+      : '<span class="kecil">' + esc(teks) + '</span>';
+    return '<div class="ringkas-baris"><span>' + LBL[k] + '</span>' + isi + '</div>';
+  }).join('');
+  return '<details class="diagnosa mt16"><summary>Rincian teknis perangkat ini</summary>' +
+    '<div class="ringkas-kotak mt8">' + baris + '</div>' +
+    '<div class="bantuan mt8">Tunjukkan daftar ini bila melaporkan masalah ' +
+    'notifikasi — isinya menjelaskan penyebabnya.</div></details>';
+}
+
 function modalDorong() {
   var aktif = Dorong.aktif(),
-      diblokir = Notifikasi.izin() === 'denied',
-      siap = Dorong.siap(),
-      iosPerluPasang = Dorong.perluHomeScreen();
+      kendala = Dorong.kendala(),
+      bisaNyala = !kendala && !aktif;
+
+  var KEPALA = {
+    'belum-disiapkan': ['wait', 'info', 'Belum disiapkan.'],
+    'apk-webview':     ['bad',  'alert', 'Tidak tersedia di aplikasi APK ini.'],
+    'tak-didukung':    ['wait', 'info', 'Tidak didukung perangkat ini.'],
+    'ios-layar-utama': ['wait', 'info', 'Satu langkah lagi di iPhone/iPad.'],
+    'diblokir':        ['bad',  'alert', 'Diblokir peramban.']
+  };
 
   var keadaan;
-  if (!siap) {
-    keadaan = '<div class="spanduk spanduk-wait">' + ikon('info', 18) +
-      '<div class="spanduk-isi"><b>Belum disiapkan.</b> Notifikasi di luar aplikasi perlu ' +
-      'dinyalakan sekali oleh pengelola POSKOPI. Sementara ini bunyi bel dan judul tab ' +
-      'tetap berfungsi selama tab POSKOPI terbuka.</div></div>';
-  } else if (iosPerluPasang) {
-    keadaan = '<div class="spanduk spanduk-wait">' + ikon('info', 18) +
-      '<div class="spanduk-isi"><b>Satu langkah lagi di iPhone/iPad.</b> Buka menu ' +
-      '<b>Bagikan</b> di peramban, pilih <b>Tambahkan ke Layar Utama</b>, lalu jalankan ' +
-      'POSKOPI dari ikon itu. Setelah itu tombol di bawah bisa dipakai. ' +
-      'Di Android dan komputer langkah ini tidak diperlukan.</div></div>';
-  } else if (diblokir) {
-    keadaan = '<div class="spanduk spanduk-bad">' + ikon('alert', 18) +
-      '<div class="spanduk-isi"><b>Diblokir peramban.</b> Buka pengaturan situs di peramban ' +
-      'ini, izinkan Notifikasi untuk POSKOPI, lalu muat ulang halaman.</div></div>';
+  if (kendala) {
+    var h = KEPALA[kendala] || KEPALA['tak-didukung'];
+    keadaan = '<div class="spanduk spanduk-' + h[0] + '">' + ikon(h[1], 18) +
+      '<div class="spanduk-isi"><b>' + h[2] + '</b> ' + esc(PESAN_DORONG[kendala]) +
+      '</div></div>';
   } else if (aktif) {
     keadaan = '<div class="spanduk spanduk-ok">' + ikon('check', 18) +
       '<div class="spanduk-isi"><b>Aktif di perangkat ini.</b> Pesanan baru akan muncul ' +
-      'walau tab POSKOPI sudah ditutup.</div></div>';
+      'walau tab poskopi.id sudah ditutup.</div></div>';
   } else {
     keadaan = '<div class="spanduk spanduk-info">' + ikon('bell', 18) +
-      '<div class="spanduk-isi">Nyalakan agar pesanan baru tetap sampai walau tab POSKOPI ' +
+      '<div class="spanduk-isi">Nyalakan agar pesanan baru tetap sampai walau tab poskopi.id ' +
       'ditutup. Perlu dinyalakan sekali di tiap perangkat.</div></div>';
   }
 
@@ -1104,12 +1145,13 @@ function modalDorong() {
           esc(Dorong.namaPerangkat()) + '</span></div>' +
       '</div>' +
       '<div class="bantuan mt8">Bunyi bel dan judul berkedip hanya bekerja selama tab ' +
-      'POSKOPI terbuka. Notifikasi di luar aplikasi tetap sampai walau tabnya ditutup.</div>',
+      'POSKOPI terbuka. Notifikasi di luar aplikasi tetap sampai walau tabnya ditutup.</div>' +
+      panelDiagnosa(),
     kaki: '<button class="btn btn-kedua" data-tutup>Tutup</button>' +
       (aktif
         ? '<button class="btn btn-hantu" id="dg-mati">Matikan</button>' +
           '<button class="btn btn-utama" id="dg-uji">Kirim Uji</button>'
-        : (siap && !diblokir && !iosPerluPasang
+        : (bisaNyala
             ? '<button class="btn btn-utama" id="dg-nyala">Nyalakan</button>' : '')),
     setelah: function (lap) {
       var bNyala = lap.querySelector('#dg-nyala');

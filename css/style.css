@@ -28,6 +28,11 @@
   --bad-bg:  #F8E5E2;  --bad-tx:  #9A3226;
   --net-bg:  #F2EBE1;  --net-tx:  #7A6A5D;
 
+  /* Warna logo resmi poskopi.id — diambil langsung dari berkas logonya.
+     Dipakai untuk merek, bukan untuk antarmuka. */
+  --logo-coklat: #5B2308;
+  --logo-oranye: #EA9030;
+
   /* Bentuk & bayangan */
   --r-kecil: 8px;
   --r-tbl:   10px;
@@ -99,8 +104,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .splash.pergi { opacity: 0; pointer-events: none; }
 .splash-isi { text-align: center; }
 .splash-logo {
-  font-family: Fraunces, Georgia, serif; font-weight: 700;
-  font-size: 30px; color: var(--espresso); letter-spacing: .02em; margin-bottom: 18px;
+  display: block; width: 88px; height: 88px; margin: 0 auto 18px;
 }
 .splash-putar, .putar {
   width: 26px; height: 26px; margin: 0 auto;
@@ -344,7 +348,13 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
   display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
 }
 .sisi-logo { padding: 18px 20px; border-bottom: 1px solid rgba(255,255,255,.1); }
-.sisi-logo .nm { font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 19px; letter-spacing: .02em; }
+/* Merek di bilah sisi mengikuti logo: tanda P putih + kata poskopi.id,
+   dengan 'kopi' memakai oranye logo. Huruf sans, bukan Fraunces —
+   wordmark resminya memang sans membulat, bukan serif. */
+.sisi-logo .nm { display: flex; align-items: center; gap: 9px;
+  font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
+.sisi-tanda { width: 29px; height: 22px; flex: 0 0 auto; }
+.sisi-logo .aksen { color: var(--logo-oranye); }
 .sisi-logo .sub { font-size: 12px; color: rgba(255,255,255,.6); margin-top: 2px; }
 .sisi-nav { flex: 1; padding: 12px; overflow-y: auto; }
 .nav-item {
@@ -731,6 +741,7 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
   background-size: 48px 48px;
 }
 .masuk-kartu { width: 100%; max-width: 440px; background: var(--putih); border: 1px solid var(--sand); border-radius: var(--r-modal); box-shadow: var(--bayang-3); padding: 32px; }
+.masuk-logo { display: block; width: 96px; height: 96px; margin: 0 auto 12px; }
 .masuk-merek { font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 27px; text-align: center; letter-spacing: .02em; }
 .masuk-sub { text-align: center; color: var(--driftwood); font-size: 13px; margin-bottom: 24px; }
 
@@ -795,3 +806,21 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
   .sisi, .atas, .tab-bawah, .bar-keranjang, .btn { display: none !important; }
   body { background: #fff; }
 }
+
+/* ── Panel diagnosa notifikasi ───────────────────────────────────────────── */
+/* Dilipat agar tidak mengganggu, tapi ada saat perlu melaporkan masalah. */
+.diagnosa > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--driftwood);
+  padding: 8px 10px;
+  border: 1px dashed var(--sand);
+  border-radius: 10px;
+  list-style: none;
+}
+.diagnosa > summary::-webkit-details-marker { display: none; }
+.diagnosa > summary::after { content: ' ▾'; }
+.diagnosa[open] > summary::after { content: ' ▴'; }
+.diagnosa > summary:hover { background: var(--oat); color: var(--cocoa); }
+.diagnosa .lencana { white-space: nowrap; }

@@ -1,15 +1,39 @@
 {
-  "name": "POSKOPI — Kasir & Promo Kedai Kopi",
-  "short_name": "POSKOPI",
+  "name": "poskopi.id — Kasir & Promo Kedai Kopi",
+  "short_name": "poskopi.id",
   "description": "Pesanan online, kasir digital, promo pelanggan, dan laporan untuk kedai kopi.",
+  "id": "/poskopi/",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#FAF6F0",
-  "theme_color": "#4A3228",
+  "theme_color": "#5B2308",
+  "categories": [
+    "business",
+    "food",
+    "productivity"
+  ],
+  "lang": "id",
+  "dir": "ltr",
   "icons": [
-    { "src": "./ikon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "./ikon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+    {
+      "src": "./ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./ikon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

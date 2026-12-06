@@ -62,7 +62,9 @@ var Shell = {
     akar.className = 'akar kerangka';
     akar.innerHTML =
       '<aside class="sisi">' +
-        '<div class="sisi-logo"><div class="nm">POSKOPI</div>' +
+        '<div class="sisi-logo"><div class="nm">' +
+          '<img class="sisi-tanda" src="logo-tanda.png" width="29" height="22" alt="">' +
+          '<span class="kata">pos<span class="aksen">kopi</span>.id</span></div>' +
           '<div class="sub">' + esc(namaKedai) + '</div></div>' +
         '<nav class="sisi-nav" id="nav-sisi">' + this.itemNav(b) + '</nav>' +
         '<div class="sisi-kaki">' +
@@ -150,7 +152,7 @@ var Shell = {
     Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (a) {
       a.classList.toggle('aktif', a.getAttribute('data-tab') === id);
     });
-    document.title = ((Halaman[id] && Halaman[id].judul) || 'POSKOPI') + ' — POSKOPI';
+    document.title = ((Halaman[id] && Halaman[id].judul) || 'poskopi.id') + ' — poskopi.id';
   },
 
   /** Gambar ulang menu setelah boot berubah (badge/langganan). */
@@ -177,7 +179,7 @@ Router.daftar('masuk', {
 
     ctx.el.className = 'isi-hal masuk-layar';
     ctx.el.innerHTML = '<div class="masuk-kartu">' +
-      '<div class="masuk-merek">POSKOPI</div>' +
+      '<img class="masuk-logo" src="logo-poskopi.png" width="96" height="96" alt="poskopi.id" decoding="async">' +
       '<div class="masuk-sub">' + (mode === 'kasir' ? 'Panel Kasir' : 'Panel Pengelola') + '</div>' +
       '<div id="galat-masuk"></div>' +
 
@@ -340,7 +342,7 @@ function gagalModul(er) {
   if (s) s.remove();
   document.getElementById('akar').innerHTML =
     '<div class="masuk-layar"><div class="masuk-kartu">' +
-      '<div class="masuk-merek">POSKOPI</div>' +
+      '<img class="masuk-logo" src="logo-poskopi.png" width="96" height="96" alt="poskopi.id" decoding="async">' +
       '<div class="spanduk spanduk-bad mt16">' + ikon('alert', 20) +
         '<div class="spanduk-isi">' + esc((er && er.message) || 'Gagal memuat aplikasi.') + '</div></div>' +
       '<button class="btn btn-utama btn-penuh mt16" onclick="location.reload()">Muat Ulang</button>' +
@@ -374,7 +376,7 @@ function prefetchPeran() {
     document.getElementById('splash').classList.add('pergi');
     document.getElementById('akar').innerHTML =
       '<div class="masuk-layar"><div class="masuk-kartu">' +
-        '<div class="masuk-merek">POSKOPI</div>' +
+        '<img class="masuk-logo" src="logo-poskopi.png" width="96" height="96" alt="poskopi.id" decoding="async">' +
         '<div class="spanduk spanduk-bad mt16">' + ikon('alert', 20) +
           '<div class="spanduk-isi"><b>Alamat API belum diisi.</b><br>' +
           'Buka berkas <code>js/config.js</code>, isi <code>GAS_API_URL</code> dengan URL ' +

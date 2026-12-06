@@ -9,7 +9,7 @@
    hanya untuk berkas tampilan (HTML, CSS, JS, font).
    ========================================================================== */
 
-var VERSI = 'poskopi-1.1.2';   // naikkan setiap rilis agar cache lama dibuang
+var VERSI = 'poskopi-1.1.4';   // naikkan setiap rilis agar cache lama dibuang
 
 var ASET = [
   './',
@@ -22,7 +22,9 @@ var ASET = [
   './js/halaman-pelanggan.js',
   './js/app.js',
   './manifest.webmanifest',
-  './ikon.svg'
+  './ikon-192.png',
+  './favicon.png',
+  './logo-poskopi.png'
   // Modul panel (kasir / pemilik / admin) sengaja tidak diprecache:
   // dimuat sesuai peran saat dibutuhkan, lalu ikut tersimpan lewat fetch di bawah.
 ];

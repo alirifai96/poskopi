@@ -940,11 +940,19 @@ var Lonceng = {
 };
 
 var Notifikasi = {
-  didukung: function () { return typeof Notification !== 'undefined'; },
+  /* WebView Android (pembungkus APK) TIDAK menyediakan Notification sama sekali:
+     window.Notification undefined, bukan permission 'denied'. Dua keadaan itu
+     harus dibedakan, kalau tidak pengguna APK dapat pesan "izin tidak diberikan"
+     padahal izin Android-nya sudah diberikan dan yang hilang adalah API-nya. */
+  didukung: function () {
+    return typeof Notification !== 'undefined' &&
+           typeof Notification.requestPermission === 'function';
+  },
   izin: function () { return this.didukung() ? Notification.permission : 'unsupported'; },
 
   /** Harus dipanggil dari dalam penangan klik — peramban menolak permintaan
-      izin yang tidak berasal dari tindakan pengguna. */
+      izin yang tidak berasal dari tindakan pengguna.
+      Hasil: 'granted' | 'denied' | 'default' (dialog tidak muncul) | 'unsupported'. */
   minta: function () {
     if (!this.didukung()) return Promise.resolve('unsupported');
     try {
@@ -998,6 +1006,34 @@ var JudulKedip = {
    serviceWorkerRegistration), bukan firebase-messaging-sw.js terpisah —
    dua service worker tidak bisa menguasai cakupan yang sama.
    ========================================================================== */
+/* Satu tempat untuk semua pesan kendala notifikasi, supaya modal dan
+   Dorong.nyalakan() tidak pernah bercerita hal yang berbeda. */
+var PESAN_DORONG = {
+  'belum-disiapkan':
+    'Notifikasi luar aplikasi belum disiapkan oleh pengelola poskopi.id. ' +
+    'Bunyi bel dan judul berkedip tetap berfungsi selama poskopi.id terbuka.',
+  'apk-webview':
+    'Aplikasi APK ini dibungkus WebView, yang tidak menyediakan notifikasi web — ' +
+    'jadi ini bukan soal izin. Izin notifikasi Android yang sudah Anda berikan ' +
+    'tidak bisa dipakai dari dalam WebView. Nyalakan dari Chrome, atau pakai APK ' +
+    'berbasis Chrome (TWA).',
+  'tak-didukung':
+    'Peramban di perangkat ini tidak mendukung notifikasi web. Coba Chrome versi terbaru.',
+  'ios-layar-utama':
+    'Di iPhone/iPad, buka menu Bagikan lalu "Tambahkan ke Layar Utama". ' +
+    'Jalankan poskopi.id dari ikon itu, baru notifikasi bisa dinyalakan.',
+  'diblokir':
+    'Notifikasi diblokir untuk situs ini. Buka pengaturan situs di peramban, ' +
+    'izinkan Notifikasi untuk poskopi.id, lalu muat ulang halaman.',
+  'tak-muncul':
+    'Permintaan izin tidak muncul di perangkat ini, jadi notifikasi belum bisa ' +
+    'dinyalakan. Biasanya karena aplikasi dibuka dari pembungkus APK, bukan dari ' +
+    'Chrome. Coba buka poskopi.id di Chrome.',
+  'ditolak':
+    'Izin notifikasi ditolak. Buka pengaturan situs di peramban, izinkan ' +
+    'Notifikasi untuk poskopi.id, lalu coba lagi.'
+};
+
 var Dorong = {
   _sdk: null,
   _token: null,
@@ -1009,8 +1045,60 @@ var Dorong = {
   },
 
   didukung: function () {
-    return this.siap() && 'serviceWorker' in navigator &&
-           'PushManager' in window && Notifikasi.didukung();
+    return 'serviceWorker' in navigator && 'PushManager' in window &&
+           Notifikasi.didukung();
+  },
+
+  /**
+   * Di aplikasi hasil pembungkus (APK WebView), Push API dan Notification API
+   * tidak ada sama sekali — bukan "izin ditolak". Dibedakan agar pesannya benar.
+   * 'apk-webview' : dibungkus WebView, notifikasi luar aplikasi tidak mungkin
+   * 'apk-chrome'  : APK berbasis Chrome (TWA) — notifikasi bekerja
+   * 'peramban'    : dibuka langsung di peramban
+   */
+  lingkungan: function () {
+    var ua = navigator.userAgent || '', ref = '';
+    try { ref = document.referrer || ''; } catch (e) {}
+    var androidApp = ref.indexOf('android-app://') === 0;
+    var wv = /;\s*wv\)/.test(ua) || /\bwv\b/.test(ua);
+    var iosBungkus = /iPhone|iPad|iPod/.test(ua) &&
+      !/Safari\//.test(ua) && !/CriOS|FxiOS/.test(ua);
+    if (wv || iosBungkus) return 'apk-webview';
+    if (androidApp) return 'apk-chrome';
+    /* API-nya hilang padahal UA tampak normal: pembungkus yang menyamarkan UA. */
+    if (/Android/i.test(ua) && !Notifikasi.didukung() && !('PushManager' in window)) {
+      return 'apk-webview';
+    }
+    return 'peramban';
+  },
+
+  /**
+   * Satu-satunya sumber kebenaran soal "kenapa belum bisa". Dipakai modal untuk
+   * memilih pesan, dan oleh nyalakan() untuk menolak sebelum minta izin.
+   * Mengembalikan '' bila tidak ada kendala.
+   */
+  kendala: function () {
+    if (!this.siap()) return 'belum-disiapkan';
+    if (!Notifikasi.didukung() || !('PushManager' in window)) {
+      return this.lingkungan() === 'apk-webview' ? 'apk-webview' : 'tak-didukung';
+    }
+    if (!('serviceWorker' in navigator)) return 'tak-didukung';
+    if (this.perluHomeScreen()) return 'ios-layar-utama';
+    if (Notifikasi.izin() === 'denied') return 'diblokir';
+    return '';
+  },
+
+  /** Keterangan teknis apa adanya — untuk panel diagnosa di modal. */
+  diagnosa: function () {
+    return {
+      lingkungan: this.lingkungan(),
+      notification: typeof Notification !== 'undefined',
+      push: 'PushManager' in window,
+      serviceWorker: 'serviceWorker' in navigator,
+      izin: Notifikasi.didukung() ? Notification.permission : 'tidak ada API',
+      firebase: this.siap(),
+      aman: (typeof isSecureContext === 'undefined') ? null : !!isSecureContext
+    };
   },
 
   /**
@@ -1046,7 +1134,11 @@ var Dorong = {
     else if (/iPhone|iPad|iPod/i.test(u)) p = 'iPhone/iPad';
     else if (/Windows/i.test(u)) p = 'Windows';
     else if (/Mac/i.test(u)) p = 'Mac';
-    var b = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome'
+    /* Di WebView, UA tetap menyebut Chrome padahal bukan Chrome. Menulis
+       "Chrome" di daftar perangkat pemilik akan menyesatkan saat menelusuri
+       kenapa satu perangkat tidak pernah menerima notifikasi. */
+    var b = this.lingkungan() === 'apk-webview' ? 'Aplikasi APK'
+          : /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome'
           : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '';
     return (p + (b ? ' · ' + b : '')).slice(0, 80);
   },
@@ -1056,19 +1148,17 @@ var Dorong = {
    * permintaan izin yang tidak berasal dari tindakan pengguna ditolak.
    */
   nyalakan: function () {
-    var self = this;
-    if (!this.siap()) {
-      return Promise.reject(new Error('Notifikasi dorong belum disiapkan untuk aplikasi ini.'));
-    }
-    if (this.perluHomeScreen()) {
-      return Promise.reject(new Error(
-        'Di iPhone/iPad, buka menu Bagikan lalu "Tambahkan ke Layar Utama". ' +
-        'Jalankan POSKOPI dari ikon itu, baru notifikasi bisa dinyalakan.'));
-    }
+    var self = this, k = this.kendala();
+    if (k) return Promise.reject(new Error(PESAN_DORONG[k] || PESAN_DORONG['tak-didukung']));
 
     return Notifikasi.minta().then(function (izin) {
-      if (izin !== 'granted') throw new Error('Izin notifikasi tidak diberikan.');
-      return navigator.serviceWorker.ready;
+      if (izin === 'granted') return navigator.serviceWorker.ready;
+      /* 'default' = dialog izin tidak pernah muncul. Itu bukan penolakan
+         pengguna, dan pesan "izin tidak diberikan" menyesatkan — terutama di
+         APK, yang izin notifikasi Android-nya sudah diberikan. */
+      if (izin === 'unsupported') throw new Error(PESAN_DORONG[self.lingkungan() === 'apk-webview' ? 'apk-webview' : 'tak-didukung']);
+      if (izin === 'default') throw new Error(PESAN_DORONG['tak-muncul']);
+      throw new Error(PESAN_DORONG['ditolak']);
     }).then(function (reg) {
       return self._muatSdk().then(function (messaging) {
         return messaging.getToken({

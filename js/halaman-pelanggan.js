@@ -6,6 +6,52 @@
 var SLUG = '';   // diisi app.js dari ?kedai=...
 
 /* ---------- Keranjang (disimpan per kedai, bertahan bila tab tertutup) ---------- */
+/* ==========================================================================
+   INGATAN PERANGKAT PELANGGAN
+   --------------------------------------------------------------------------
+   Keranjang memakai sessionStorage yang hilang begitu tab ditutup, jadi
+   alamat antar disimpan terpisah di localStorage agar bertahan antar
+   kunjungan.
+
+   Alamat TIDAK pernah disimpan di server untuk keperluan ini. Pencarian
+   kartu promo bersifat publik — siapa pun yang mengetik nomor HP orang lain
+   bisa memanggilnya. Kalau alamat ikut dikembalikan dari sana, nomor HP
+   seseorang menjadi cara mengetahui alamat rumahnya. Karena itu alamat hanya
+   tersimpan di perangkat yang memesannya.
+
+   Penjaga kedua, untuk perangkat yang dipakai bergantian (mis. tablet di
+   kedai): alamat baru terisi bila nomor HP yang diketik SAMA dengan nomor
+   yang tersimpan. Orang berikutnya tidak akan melihat alamat orang sebelumnya.
+   ========================================================================== */
+var ProfilPlg = {
+  _kunci: function () { return 'plg_' + SLUG; },
+
+  ambil: function () {
+    try { return JSON.parse(localStorage.getItem(this._kunci()) || '{}') || {}; }
+    catch (e) { return {}; }
+  },
+
+  simpan: function (no_hp, nama, alamat) {
+    try {
+      localStorage.setItem(this._kunci(), JSON.stringify({
+        no_hp: String(no_hp || '').replace(/\D/g, ''),
+        nama: nama || '',
+        alamat: alamat || ''
+      }));
+    } catch (e) {}
+  },
+
+  lupakan: function () {
+    try { localStorage.removeItem(this._kunci()); } catch (e) {}
+  },
+
+  /** Alamat tersimpan, HANYA bila nomornya cocok. */
+  alamatUntuk: function (no_hp) {
+    var p = this.ambil(), hp = String(no_hp || '').replace(/\D/g, '');
+    return (p.alamat && hp && p.no_hp === hp) ? p.alamat : '';
+  }
+};
+
 var Keranjang = {
   d: { items: [], no_hp: '', nama: '', layanan: 'AMBIL', alamat: '', catatan: '' },
 
@@ -301,10 +347,22 @@ function gambarKeranjang(ctx, antar) {
               '<div class="kecil redup-tx">Dikirim ke alamat Anda</div></div></button>' +
           '</div>' +
           (mauAntar
-            ? '<div class="grup mt16"><label class="label" for="f-alamat">Alamat Pengiriman ' +
-                '<span class="wajib">*</span></label>' +
-                '<textarea class="area" id="f-alamat" rows="3" ' +
-                  'placeholder="Nama jalan, nomor rumah, patokan…">' + esc(k.alamat) + '</textarea></div>' +
+            ? (function () {
+                // Alamat tersimpan dipakai hanya bila nomor HP-nya cocok.
+                var tersimpan = ProfilPlg.alamatUntuk(k.no_hp),
+                    isi = k.alamat || tersimpan,
+                    dariIngatan = !k.alamat && !!tersimpan;
+                return '<div class="grup mt16"><label class="label" for="f-alamat">' +
+                  'Alamat Pengiriman <span class="wajib">*</span></label>' +
+                  '<textarea class="area" id="f-alamat" rows="3" ' +
+                    'placeholder="Nama jalan, nomor rumah, patokan…">' + esc(isi) + '</textarea>' +
+                  (dariIngatan
+                    ? '<div class="bantuan antara"><span>' + ikon('check', 13) +
+                      ' Alamat terakhir Anda, boleh diubah.</span>' +
+                      '<button class="tautan-btn" id="f-lupa-alamat">Hapus</button></div>'
+                    : '') +
+                  '</div>';
+              })() +
               '<div class="grup" style="margin-bottom:0"><label class="label" for="f-catatan">Catatan ' +
                 '<span class="redup-tx">(opsional)</span></label>' +
                 '<input class="input" id="f-catatan" maxlength="200" ' +
@@ -340,6 +398,24 @@ function gambarKeranjang(ctx, antar) {
       if (ct) k.catatan = ct.value.trim();
       Keranjang.simpan();
     }
+
+    ctx.on('#f-lupa-alamat', 'click', function () {
+      ProfilPlg.lupakan();
+      k.alamat = ''; Keranjang.simpan();
+      toast('Alamat tersimpan dihapus dari perangkat ini.', 'ok');
+      Router.tampilkan(true, true);
+    });
+
+    // Nomor HP diganti: kalau cocok dengan yang tersimpan dan kolom alamat
+    // masih kosong, isikan alamat terakhirnya.
+    ctx.on('#f-hp', 'change', function (e) {
+      var el = ctx.el.querySelector('#f-alamat');
+      if (!el || el.value.trim()) return;
+      var a = ProfilPlg.alamatUntuk(e.target.value);
+      if (!a) return;
+      el.value = a; k.alamat = a; Keranjang.simpan();
+      Router.tampilkan(true, true);
+    });
 
     ctx.on('[data-layanan]', 'click', function (e, t) {
       simpanField();
@@ -425,6 +501,10 @@ function gambarKeranjang(ctx, antar) {
         token_idem: 'plg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
         items: k.items.map(function (i) { return { menu_id: i.menu_id, jumlah: i.jumlah }; })
       }).then(function (r) {
+        // Diingat SETELAH pesanan benar-benar tercatat, bukan saat diketik —
+        // alamat yang ditolak server tidak perlu diingat.
+        if (kirimAntar) ProfilPlg.simpan(k.no_hp, k.nama, k.alamat);
+
         if (r.antar && r.antar.wa) {
           var url = tautanWa(r.antar.wa, r.antar.pesan);
           if (jendelaWa) jendelaWa.location = url;      // jendela yang tadi dibuka

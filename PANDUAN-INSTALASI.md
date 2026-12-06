@@ -230,6 +230,15 @@ dan alamat itu ikut tercetak di struk untuk pengantar.
 > jendela baru. Halaman konfirmasi menyediakan tombol **Kirim Detail ke
 > WhatsApp** sebagai cadangan, dan pesanannya tetap sudah masuk antrean.
 
+**Alamat diingat otomatis.** Setelah pelanggan sekali memesan antar, alamatnya
+tersimpan di perangkatnya sendiri dan terisi otomatis pada pesanan berikutnya.
+Alamat itu **tidak disimpan di server** dan tidak pernah bisa dilihat lewat
+pencarian kartu promo — kalau disimpan di sana, nomor HP seseorang akan
+menjadi cara mengetahui alamat rumahnya. Alamat juga baru terisi bila nomor HP
+yang diketik sama dengan nomor yang tersimpan, sehingga pada perangkat yang
+dipakai bergantian tidak ada alamat orang lain yang bocor. Pelanggan bisa
+menghapusnya lewat tombol **Hapus** di sebelah keterangan alamat.
+
 > **Ongkos kirim belum dihitung otomatis.** Totalnya hanya harga menu.
 > Sepakati ongkirnya lewat WhatsApp, atau tulis di kolom keterangan.
 

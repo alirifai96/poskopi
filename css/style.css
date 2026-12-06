@@ -384,6 +384,14 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
    supaya pemilik langsung melihat mana yang sebaiknya dilewati. */
 .baris-redup > td { opacity: .55; }
 
+/* Tombol teks sebaris, mis. "Hapus" di samping keterangan alamat tersimpan. */
+.tautan-btn {
+  border: none; background: none; padding: 0; cursor: pointer;
+  font: inherit; color: var(--terracotta); text-decoration: underline;
+}
+.tautan-btn:hover { color: var(--terracotta-h); }
+.bantuan.antara { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
 /* ---------- Struk ---------- */
 .struk-pratinjau {
   background: var(--oat); border: 1px dashed var(--sand); border-radius: var(--r-kecil);

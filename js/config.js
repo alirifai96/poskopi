@@ -12,7 +12,7 @@ window.CONFIG = {
   GAS_API_URL: 'https://script.google.com/macros/s/AKfycbwkTlY01TEW5mnqW5cwSbyfHiVViIlvxo2pp8OVmJZKhob4UUu-MyI7nDWg-XxNaV4g9Q/exec',
 
   // Versi aset, naikkan setiap rilis agar cache peramban diperbarui
-  VERSI: '1.1.0',
+  VERSI: '1.1.2',
 
   // Nama yang tampil di judul tab dan layar masuk
   NAMA_APP: 'POSKOPI',
@@ -44,7 +44,7 @@ window.CONFIG = {
     authDomain: 'poskopi-id.firebaseapp.com',
     projectId: 'poskopi-id',
     messagingSenderId: '593113777617',
-    appId: '1:593113777617:web:11913bc34c0595f09d4cf0',
+    appId: ':593113777617:web:11913bc34c0595f09d4cf0',
     vapidKey: 'BIZ_EKzM6XQHV0GJmwS-WGFuvJmmukUOeX2yc-2fKPNHG-GSg8986ajLJlFlvqwFqDQyNQCOoKgM177AjfVHHYE'
   }
 };

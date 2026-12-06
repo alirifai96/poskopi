@@ -58,7 +58,13 @@ function beriTahuPesananBaru(baru) {
     ? 'Pesanan ' + baru[0].no_pesanan + ' dari ' + (baru[0].nama || 'pelanggan')
     : baru.length + ' pesanan baru masuk antrean';
 
-  toast(pesan, 'ok');
+  // Di luar halaman Pesanan Masuk, toast diberi pintasan ke sana — kasir
+  // yang sedang mencatat di Kasir Cepat tidak perlu mencari menunya.
+  if (Router.kini === 'antrean') {
+    toast(pesan, 'ok');
+  } else {
+    toast(pesan, 'ok', { label: 'Lihat', fn: function () { Router.pergi('antrean'); } });
+  }
 
   // Hanya saat tab tidak dilihat — kalau kasir sedang menatap layar,
   // notifikasi sistem dan judul berkedip justru mengganggu.
@@ -67,6 +73,80 @@ function beriTahuPesananBaru(baru) {
     Notifikasi.tampilkan('Pesanan baru', pesan, 'pesanan');
   }
 }
+
+/* ==========================================================================
+   PENGAWAS PESANAN MASUK
+   --------------------------------------------------------------------------
+   Berjalan selama sesi kasir aktif, TIDAK terikat pada satu halaman.
+   Sebelumnya pengawasan hidup di dalam rute "antrean", sehingga kasir yang
+   sedang membuka Kasir Cepat atau Ketersediaan tidak pernah diberi tahu ada
+   pesanan masuk — padahal justru saat itulah dia tidak sedang melihat
+   antrean.
+
+   Modul ini dimuat untuk peran KASIR maupun OWNER, jadi pemilik yang sedang
+   menunggui konter ikut mendapatkannya.
+   ========================================================================== */
+var PengawasPesanan = {
+  _timer: null,
+  _terakhirAmbil: 0,
+  diperbarui: 0,
+
+  // HANYA peran KASIR. Pemilik boleh membuka panel kasir, tetapi tidak
+  // diawasi: pemilik yang sedang mengerjakan laporan tidak perlu dibunyikan
+  // tiap ada pesanan masuk.
+  boleh: function () {
+    return !!(Sesi.me && Sesi.me.kedai_id && Sesi.me.peran === 'KASIR');
+  },
+
+  mulai: function () {
+    if (this._timer || !this.boleh() || !CFG.REFRESH_KASIR_MS) return;
+    var self = this;
+    this._periksa(true);                       // sekali di awal untuk menyemai daftar
+    // Denyut 5 detik hanya untuk mengecek apakah sudah waktunya; permintaan
+    // jaringan tetap mengikuti tempo di _periksa.
+    this._timer = setInterval(function () { self._periksa(false); }, 5000);
+  },
+
+  berhenti: function () {
+    if (this._timer) { clearInterval(this._timer); this._timer = null; }
+    JudulKedip.berhenti();
+  },
+
+  _periksa: function (awal) {
+    if (!this.boleh()) return this.berhenti();
+
+    // Tetap berjalan saat tab tersembunyi, hanya lebih jarang — kalau
+    // berhenti, kasir yang sedang membuka aplikasi lain tidak akan tahu.
+    var jeda = document.hidden
+      ? (CFG.REFRESH_KASIR_SEMBUNYI_MS || CFG.REFRESH_KASIR_MS * 2)
+      : CFG.REFRESH_KASIR_MS;
+    if (!awal && Date.now() - this._terakhirAmbil < jeda) return;
+    this._terakhirAmbil = Date.now();
+
+    var self = this;
+    Q('kasir.antrean', {}, { paksa: true }).then(function (d) {
+      if (!d || !d.pesanan) return;
+      self.diperbarui = Date.now();
+
+      beriTahuPesananBaru(AntreanTerlihat.periksa(
+        d.pesanan.filter(function (o) { return o.status_pesanan === 'BARU'; })));
+
+      // Halaman antrean ikut tergambar ulang supaya kartunya tidak basi.
+      if (Router.kini === 'antrean') Router.segarkanDiam();
+    }).catch(function () { /* jaringan putus sesaat bukan alasan berhenti */ });
+  }
+};
+
+// Kasir kembali melihat layar: judul berhenti berkedip, dan antrean disegarkan.
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) return;
+  JudulKedip.berhenti();
+  if (PengawasPesanan._timer) PengawasPesanan._periksa(false);
+});
+
+// Dimulai saat modul dimuat. Kalau sesi belum siap, dicoba sekali lagi.
+PengawasPesanan.mulai();
+if (!PengawasPesanan._timer) setTimeout(function () { PengawasPesanan.mulai(); }, 1500);
 
 Router.daftar('antrean', {
   judul: 'Pesanan Masuk',
@@ -98,12 +178,16 @@ Router.daftar('antrean', {
               '" data-saring="' + c[0] + '">' + c[1] + (n ? ' <b>' + n + '</b>' : '') + '</button>';
           }).join('') + '</div>' +
           '<div class="rata gap8">' +
-            '<button class="ikon-btn" id="btn-bunyi" title="Bunyi pesanan baru" ' +
-              'aria-label="Bunyi pesanan baru">' +
-              ikon(Lonceng.nyala() ? 'bell' : 'bell-off', 20) + '</button>' +
-            '<button class="btn btn-kedua btn-kecil" id="btn-dorong">' +
-              ikon('bell', 15) + ' ' +
-              (Dorong.aktif() ? 'Notifikasi Aktif' : 'Nyalakan Notifikasi') + '</button>' +
+            // Kontrol notifikasi hanya untuk kasir: pengawasnya memang tidak
+            // berjalan untuk peran lain, jadi menampilkannya hanya menyesatkan.
+            (PengawasPesanan.boleh()
+              ? '<button class="ikon-btn" id="btn-bunyi" title="Bunyi pesanan baru" ' +
+                  'aria-label="Bunyi pesanan baru">' +
+                  ikon(Lonceng.nyala() ? 'bell' : 'bell-off', 20) + '</button>' +
+                '<button class="btn btn-kedua btn-kecil" id="btn-dorong">' +
+                  ikon('bell', 15) + ' ' +
+                  (Dorong.aktif() ? 'Notifikasi Aktif' : 'Nyalakan Notifikasi') + '</button>'
+              : '') +
             '<span class="pil">' + ikon('refresh', 14) + '<span id="umur">baru saja</span></span>' +
           '</div>' +
         '</div>';
@@ -165,34 +249,20 @@ Router.daftar('antrean', {
 
       if (!ctx.pasang()) return;
 
-      // Penyegaran otomatis hanya saat tab terlihat
+      // Label umur halaman; pengawasan pesanan berjalan global di luar rute ini.
       ctx.nanti(function () {
-        var mulai = Date.now(),
-            umur = ctx.el.querySelector('#umur');
+        // Label umur saja — TIDAK memanggil jaringan. Pengambilan datanya
+        // milik PengawasPesanan; kalau rute ini ikut memanggil, setiap kasir
+        // yang membuka halaman antrean menggandakan permintaan ke server.
+        var umur = ctx.el.querySelector('#umur');
         var t1 = setInterval(function () {
-          if (umur) umur.textContent = 'Diperbarui ' + Math.round((Date.now() - mulai) / 1000) + ' detik lalu';
+          if (!umur) return;
+          var detik = Math.round((Date.now() - (PengawasPesanan.diperbarui || Date.now())) / 1000);
+          umur.textContent = detik < 5 ? 'baru saja' : 'Diperbarui ' + detik + ' detik lalu';
         }, 5000);
-        // Penyegaran TETAP berjalan saat tab tersembunyi — kalau berhenti,
-        // kasir yang sedang membuka WhatsApp tidak akan pernah diberi tahu
-        // ada pesanan masuk. Hanya temponya yang dilambatkan agar hemat kuota.
-        var terakhir = 0;
-        var t2 = CFG.REFRESH_KASIR_MS ? setInterval(function () {
-          if (Router.kini !== 'antrean') return;
-          var jeda = document.hidden
-            ? (CFG.REFRESH_KASIR_SEMBUNYI_MS || CFG.REFRESH_KASIR_MS * 2)
-            : CFG.REFRESH_KASIR_MS;
-          if (Date.now() - terakhir < jeda) return;
-          terakhir = Date.now();
-          Q('kasir.antrean', {}, { paksa: true }).then(function () { mulai = Date.now(); }).catch(function () {});
-        }, 5000) : null;
 
-        // Kasir kembali melihat layar: hentikan judul berkedip.
-        var lihat = function () { if (!document.hidden) JudulKedip.berhenti(); };
-        document.addEventListener('visibilitychange', lihat);
         window.addEventListener('hashchange', function stop() {
-          clearInterval(t1); if (t2) clearInterval(t2);
-          document.removeEventListener('visibilitychange', lihat);
-          JudulKedip.berhenti();
+          clearInterval(t1);
           window.removeEventListener('hashchange', stop);
         });
       });

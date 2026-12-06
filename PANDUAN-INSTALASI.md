@@ -204,8 +204,9 @@ hari tidak datang.
 
 ### A8c-2. Notifikasi pesanan baru
 
-Halaman **Pesanan Masuk** memberi tahu kasir setiap kali ada pesanan baru,
-dalam tiga lapis:
+Kasir diberi tahu setiap kali ada pesanan baru, **di halaman mana pun** dalam
+panel kasir — termasuk saat sedang mencatat di Kasir Cepat atau mengatur
+ketersediaan menu. Pemberitahuannya tiga lapis:
 
 1. **Bunyi bel** — dua nada pendek. Ini yang paling penting, karena kasir
    sering sedang menghadap mesin kopi, bukan layar. Bisa dimatikan lewat ikon
@@ -215,6 +216,14 @@ dalam tiga lapis:
 3. **Notifikasi sistem** — muncul di luar peramban. Perlu izin sekali: tekan
    tombol **Nyalakan Notifikasi** di halaman Pesanan Masuk. Kalau izinnya
    ditolak, dua lapis lainnya tetap berfungsi.
+
+Saat kasir sedang berada di luar halaman Pesanan Masuk, toast-nya dilengkapi
+tombol **Lihat** yang langsung membuka antreannya.
+
+> **Hanya untuk akun kasir.** Pemilik tetap bisa membuka panel kasir, tetapi
+> tidak dibunyikan dan tidak menerima notifikasi — pemilik yang sedang
+> mengerjakan laporan tidak perlu diganggu tiap ada pesanan masuk. Kontrol
+> notifikasinya pun tidak ditampilkan untuk akun pemilik.
 
 > Pesanan yang sudah ada **sebelum** halaman dibuka tidak dibunyikan, dan
 > memuat ulang halaman tidak membunyikan ulang pesanan yang sama.

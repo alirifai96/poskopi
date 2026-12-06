@@ -12,7 +12,7 @@ window.CONFIG = {
   GAS_API_URL: 'https://script.google.com/macros/s/AKfycbwkTlY01TEW5mnqW5cwSbyfHiVViIlvxo2pp8OVmJZKhob4UUu-MyI7nDWg-XxNaV4g9Q/exec',
 
   // Versi aset, naikkan setiap rilis agar cache peramban diperbarui
-  VERSI: '1.0.8',
+  VERSI: '1.0.9',
 
   // Nama yang tampil di judul tab dan layar masuk
   NAMA_APP: 'POSKOPI',
@@ -21,5 +21,9 @@ window.CONFIG = {
   SEGAR_MS: 30000,
 
   // Penyegaran otomatis antrean kasir (ms). 0 = matikan.
-  REFRESH_KASIR_MS: 20000
+  REFRESH_KASIR_MS: 20000,
+
+  // Tempo penyegaran saat tab kasir tidak sedang dilihat. Tetap berjalan
+  // supaya notifikasi pesanan baru tetap sampai, hanya lebih jarang.
+  REFRESH_KASIR_SEMBUNYI_MS: 45000
 };

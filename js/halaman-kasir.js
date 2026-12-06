@@ -9,6 +9,65 @@ var PERAN_KASIR = ['KASIR', 'OWNER'];
 /* ==========================================================================
    PESANAN MASUK
    ========================================================================== */
+/* Pesanan mana yang sudah pernah dilihat kasir.
+   Disimpan agar muat ulang halaman tidak membunyikan lonceng untuk pesanan
+   lama, dan agar dua tab tidak saling membunyikan ulang. */
+var AntreanTerlihat = {
+  _kunci: 'antrean_terlihat',
+
+  ambil: function () {
+    try { return JSON.parse(sessionStorage.getItem(this._kunci) || '[]') || []; }
+    catch (e) { return []; }
+  },
+  simpan: function (ids) {
+    // Dibatasi agar tidak tumbuh tanpa henti sepanjang hari.
+    try { sessionStorage.setItem(this._kunci, JSON.stringify(ids.slice(-200))); } catch (e) {}
+  },
+
+  /**
+   * Bandingkan antrean terbaru dengan yang sudah dilihat.
+   * Pemuatan PERTAMA tidak pernah dianggap pesanan baru — kalau tidak, kasir
+   * yang baru membuka halaman akan dibanjiri notifikasi pesanan lama.
+   */
+  periksa: function (daftarBaru) {
+    var idBaru = daftarBaru.map(function (o) { return o.id; }),
+        pernah = this.ambil(),
+        pertamaKali = pernah.length === 0 && !this._sudahJalan;
+
+    this._sudahJalan = true;
+
+    var belumDilihat = pertamaKali ? [] : daftarBaru.filter(function (o) {
+      return pernah.indexOf(o.id) < 0;
+    });
+
+    this.simpan(pernah.concat(idBaru.filter(function (id) {
+      return pernah.indexOf(id) < 0;
+    })));
+
+    return belumDilihat;
+  }
+};
+
+/** Beri tahu kasir bahwa ada pesanan masuk. */
+function beriTahuPesananBaru(baru) {
+  if (!baru.length) return;
+
+  Lonceng.bunyi();
+
+  var pesan = baru.length === 1
+    ? 'Pesanan ' + baru[0].no_pesanan + ' dari ' + (baru[0].nama || 'pelanggan')
+    : baru.length + ' pesanan baru masuk antrean';
+
+  toast(pesan, 'ok');
+
+  // Hanya saat tab tidak dilihat — kalau kasir sedang menatap layar,
+  // notifikasi sistem dan judul berkedip justru mengganggu.
+  if (document.hidden) {
+    JudulKedip.mulai(baru.length);
+    Notifikasi.tampilkan('Pesanan baru', pesan, 'pesanan');
+  }
+}
+
 Router.daftar('antrean', {
   judul: 'Pesanan Masuk',
   peran: PERAN_KASIR,
@@ -18,6 +77,11 @@ Router.daftar('antrean', {
     return Promise.all([Q('kasir.antrean', {}, { ttl: 12000 }), Q('kasir.menu', {})]).then(function (h) {
       if (ctx.basi()) return;
       var d = h[0], info = h[1];
+
+      // Dicek SEBELUM disaring: pesanan baru harus terdeteksi walau kasir
+      // sedang membuka tab "Selesai".
+      beriTahuPesananBaru(AntreanTerlihat.periksa(
+        d.pesanan.filter(function (o) { return o.status_pesanan === 'BARU'; })));
 
       var saring = ctx.st.saring || 'BARU',
           daftar = d.pesanan.filter(function (o) {
@@ -33,7 +97,15 @@ Router.daftar('antrean', {
             return '<button class="chip chip-gelap' + (saring === c[0] ? ' terpilih' : '') +
               '" data-saring="' + c[0] + '">' + c[1] + (n ? ' <b>' + n + '</b>' : '') + '</button>';
           }).join('') + '</div>' +
-          '<span class="pil">' + ikon('refresh', 14) + '<span id="umur">baru saja</span></span>' +
+          '<div class="rata gap8">' +
+            '<button class="ikon-btn" id="btn-bunyi" title="Bunyi pesanan baru" ' +
+              'aria-label="Bunyi pesanan baru">' +
+              ikon(Lonceng.nyala() ? 'bell' : 'bell-off', 20) + '</button>' +
+            (Notifikasi.didukung() && Notifikasi.izin() === 'default'
+              ? '<button class="btn btn-kedua btn-kecil" id="btn-izin">Nyalakan Notifikasi</button>'
+              : '') +
+            '<span class="pil">' + ikon('refresh', 14) + '<span id="umur">baru saja</span></span>' +
+          '</div>' +
         '</div>';
 
       html += daftar.length
@@ -42,6 +114,28 @@ Router.daftar('antrean', {
             'Pesanan daring akan muncul di sini secara otomatis.');
 
       ctx.el.innerHTML = html;
+
+      ctx.on('#btn-bunyi', 'click', function (e, t) {
+        var nyala = !Lonceng.nyala();
+        Lonceng.setNyala(nyala);
+        t.innerHTML = ikon(nyala ? 'bell' : 'bell-off', 20);
+        if (nyala) Lonceng.bunyi(true);          // contoh bunyinya, agar kasir tahu
+        toast(nyala ? 'Bunyi pesanan baru dinyalakan.' : 'Bunyi dimatikan.', 'info');
+      });
+
+      ctx.on('#btn-izin', 'click', function (e, t) {
+        Notifikasi.minta().then(function (hasil) {
+          if (hasil === 'granted') {
+            t.remove();
+            Notifikasi.tampilkan('Notifikasi aktif',
+              'Pesanan baru akan muncul di sini walau tab POSKOPI tidak sedang dibuka.', 'uji');
+            toast('Notifikasi dinyalakan.', 'ok');
+          } else if (hasil === 'denied') {
+            toast('Notifikasi diblokir peramban. Bunyi dan judul tab tetap berfungsi.', 'wait');
+            t.remove();
+          }
+        });
+      });
 
       ctx.on('[data-saring]', 'click', function (e, t) {
         ctx.st.saring = t.getAttribute('data-saring');
@@ -90,12 +184,27 @@ Router.daftar('antrean', {
         var t1 = setInterval(function () {
           if (umur) umur.textContent = 'Diperbarui ' + Math.round((Date.now() - mulai) / 1000) + ' detik lalu';
         }, 5000);
+        // Penyegaran TETAP berjalan saat tab tersembunyi — kalau berhenti,
+        // kasir yang sedang membuka WhatsApp tidak akan pernah diberi tahu
+        // ada pesanan masuk. Hanya temponya yang dilambatkan agar hemat kuota.
+        var terakhir = 0;
         var t2 = CFG.REFRESH_KASIR_MS ? setInterval(function () {
-          if (Router.kini !== 'antrean' || document.hidden) return;
+          if (Router.kini !== 'antrean') return;
+          var jeda = document.hidden
+            ? (CFG.REFRESH_KASIR_SEMBUNYI_MS || CFG.REFRESH_KASIR_MS * 2)
+            : CFG.REFRESH_KASIR_MS;
+          if (Date.now() - terakhir < jeda) return;
+          terakhir = Date.now();
           Q('kasir.antrean', {}, { paksa: true }).then(function () { mulai = Date.now(); }).catch(function () {});
-        }, CFG.REFRESH_KASIR_MS) : null;
+        }, 5000) : null;
+
+        // Kasir kembali melihat layar: hentikan judul berkedip.
+        var lihat = function () { if (!document.hidden) JudulKedip.berhenti(); };
+        document.addEventListener('visibilitychange', lihat);
         window.addEventListener('hashchange', function stop() {
           clearInterval(t1); if (t2) clearInterval(t2);
+          document.removeEventListener('visibilitychange', lihat);
+          JudulKedip.berhenti();
           window.removeEventListener('hashchange', stop);
         });
       });

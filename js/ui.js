@@ -115,6 +115,7 @@ var IKON = {
   bluetooth: '<path d="m7 7 10 10-5 5V2l5 5L7 17"/>',
   send:    '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/>',
   bell:    '<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>',
+  'bell-off': '<path d="M13.7 21a2 2 0 01-3.4 0M18.6 13A17 17 0 0018 8a6 6 0 00-9.3-5M6.3 6.3A6 6 0 006 8c0 7-3 9-3 9h14M1 1l22 22"/>',
   clock:   '<path d="M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2"/>',
   pin:     '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1118 0zM12 13a3 3 0 100-6 3 3 0 000 6z"/>',
   phone:   '<path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3 19.5 19.5 0 01-6-6A19.8 19.8 0 012 4.2 2 2 0 014 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.1a2 2 0 012.1-.5c.9.3 1.8.6 2.8.7A2 2 0 0122 17z"/>',
@@ -870,3 +871,118 @@ function cetakDialog(d) {
   // Sebagian peramban HP perlu jeda sebelum dialog cetak bisa dibuka.
   setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 400);
 }
+
+/* ==========================================================================
+   NOTIFIKASI PESANAN BARU
+   --------------------------------------------------------------------------
+   Tiga lapis, karena kasir belum tentu sedang menatap layar:
+     1. Bunyi     — paling penting; terdengar walau kasir menghadap mesin kopi
+     2. Judul tab — berkedip saat tab POSKOPI tidak sedang dibuka
+     3. Notifikasi sistem — muncul di luar peramban, perlu izin sekali
+
+   Bunyinya dibangkitkan Web Audio, bukan berkas audio. Alasannya: tidak ada
+   berkas tambahan yang harus ikut di-deploy, tetap berbunyi walau koneksi
+   putus, dan ukurannya nol.
+   ========================================================================== */
+var Lonceng = {
+  _ctx: null,
+  _siap: false,
+
+  /** Peramban memblokir audio sebelum ada interaksi pengguna, jadi konteksnya
+      dibangunkan pada sentuhan pertama apa pun. */
+  siapkan: function () {
+    if (this._siap) return;
+    this._siap = true;
+    var self = this;
+    var bangun = function () {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!self._ctx) self._ctx = new AC();
+        if (self._ctx.state === 'suspended') self._ctx.resume();
+      } catch (e) {}
+    };
+    ['click', 'keydown', 'touchstart'].forEach(function (ev) {
+      document.addEventListener(ev, bangun, { once: false, passive: true });
+    });
+  },
+
+  nyala: function () {
+    try { return localStorage.getItem('bunyi') !== 'off'; } catch (e) { return true; }
+  },
+  setNyala: function (on) {
+    try { localStorage.setItem('bunyi', on ? 'on' : 'off'); } catch (e) {}
+  },
+
+  /** Dua nada naik — terdengar seperti bel kedai, bukan alarm. */
+  bunyi: function (paksa) {
+    if (!paksa && !this.nyala()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!this._ctx) this._ctx = new AC();
+      var ctx = this._ctx;
+      if (ctx.state === 'suspended') ctx.resume();
+
+      [[880, 0], [1174.7, 0.14]].forEach(function (n) {
+        var osc = ctx.createOscillator(), gain = ctx.createGain(),
+            t = ctx.currentTime + n[1];
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n[0], t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.4);
+      });
+    } catch (e) { /* audio gagal tidak boleh menghentikan apa pun */ }
+  }
+};
+
+var Notifikasi = {
+  didukung: function () { return typeof Notification !== 'undefined'; },
+  izin: function () { return this.didukung() ? Notification.permission : 'unsupported'; },
+
+  /** Harus dipanggil dari dalam penangan klik — peramban menolak permintaan
+      izin yang tidak berasal dari tindakan pengguna. */
+  minta: function () {
+    if (!this.didukung()) return Promise.resolve('unsupported');
+    try {
+      var r = Notification.requestPermission(function () {});
+      return (r && r.then) ? r : Promise.resolve(Notification.permission);
+    } catch (e) { return Promise.resolve(Notification.permission); }
+  },
+
+  tampilkan: function (judul, isi, tag) {
+    if (this.izin() !== 'granted') return;
+    try {
+      var n = new Notification(judul, {
+        body: isi, tag: tag || 'poskopi', renotify: true, badge: undefined
+      });
+      n.onclick = function () { try { window.focus(); n.close(); } catch (e) {} };
+      setTimeout(function () { try { n.close(); } catch (e) {} }, 12000);
+    } catch (e) {}
+  }
+};
+
+/** Judul tab berkedip selama ada pesanan yang belum dilihat. */
+var JudulKedip = {
+  _asli: null, _timer: null,
+
+  mulai: function (jumlah) {
+    var self = this;
+    if (this._asli === null) this._asli = document.title;
+    this.berhenti(true);
+    var tampil = true;
+    this._timer = setInterval(function () {
+      document.title = tampil ? '(' + jumlah + ') PESANAN BARU' : self._asli;
+      tampil = !tampil;
+    }, 1200);
+    document.title = '(' + jumlah + ') PESANAN BARU';
+  },
+
+  berhenti: function (diam) {
+    if (this._timer) { clearInterval(this._timer); this._timer = null; }
+    if (!diam && this._asli !== null) document.title = this._asli;
+  }
+};

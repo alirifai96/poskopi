@@ -202,6 +202,32 @@ hari tidak datang.
 > Pengingat hanya muncul kalau ada promo berstatus AKTIF. Kalau promonya
 > dinonaktifkan, daftarnya kosong dengan sendirinya.
 
+### A8c-2. Notifikasi pesanan baru
+
+Halaman **Pesanan Masuk** memberi tahu kasir setiap kali ada pesanan baru,
+dalam tiga lapis:
+
+1. **Bunyi bel** — dua nada pendek. Ini yang paling penting, karena kasir
+   sering sedang menghadap mesin kopi, bukan layar. Bisa dimatikan lewat ikon
+   lonceng di kanan atas halaman; setelannya tersimpan per perangkat.
+2. **Judul tab berkedip** — menampilkan `(2) PESANAN BARU` saat tab POSKOPI
+   tidak sedang dibuka, dan berhenti sendiri begitu kasir kembali melihatnya.
+3. **Notifikasi sistem** — muncul di luar peramban. Perlu izin sekali: tekan
+   tombol **Nyalakan Notifikasi** di halaman Pesanan Masuk. Kalau izinnya
+   ditolak, dua lapis lainnya tetap berfungsi.
+
+> Pesanan yang sudah ada **sebelum** halaman dibuka tidak dibunyikan, dan
+> memuat ulang halaman tidak membunyikan ulang pesanan yang sama.
+
+> **Supaya notifikasi tetap sampai**, antrean terus disegarkan walau tab
+> tersembunyi — hanya temponya dilambatkan dari 20 detik menjadi 45 detik agar
+> hemat kuota. Keduanya bisa diubah di `js/config.js`
+> (`REFRESH_KASIR_MS` dan `REFRESH_KASIR_SEMBUNYI_MS`).
+
+> Tab POSKOPI harus tetap **terbuka** di perangkat kasir. Notifikasi ini
+> berjalan di dalam peramban, jadi kalau tabnya ditutup sama sekali, tidak ada
+> yang memberi tahu.
+
 ### A8d. Layanan antar (opsional, bawaannya mati)
 
 Fitur ini **mati secara bawaan**. Selama mati, halaman pelanggan sama sekali

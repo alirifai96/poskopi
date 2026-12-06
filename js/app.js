@@ -388,6 +388,10 @@ function prefetchPeran() {
     if (s) { s.classList.add('pergi'); setTimeout(function () { s.remove(); }, 300); }
   }
 
+  // Peramban mengunci audio sampai ada interaksi; konteksnya dibuka di
+  // sentuhan pertama agar lonceng pesanan baru siap saat dibutuhkan.
+  Lonceng.siapkan();
+
   var adaSesi = Sesi.pulihkan();
 
   // 3a. Ada sesi: gambar dari boot tersimpan — 0 panggilan menunggu

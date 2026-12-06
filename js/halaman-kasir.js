@@ -101,9 +101,9 @@ Router.daftar('antrean', {
             '<button class="ikon-btn" id="btn-bunyi" title="Bunyi pesanan baru" ' +
               'aria-label="Bunyi pesanan baru">' +
               ikon(Lonceng.nyala() ? 'bell' : 'bell-off', 20) + '</button>' +
-            (Notifikasi.didukung() && Notifikasi.izin() === 'default'
-              ? '<button class="btn btn-kedua btn-kecil" id="btn-izin">Nyalakan Notifikasi</button>'
-              : '') +
+            '<button class="btn btn-kedua btn-kecil" id="btn-dorong">' +
+              ikon('bell', 15) + ' ' +
+              (Dorong.aktif() ? 'Notifikasi Aktif' : 'Nyalakan Notifikasi') + '</button>' +
             '<span class="pil">' + ikon('refresh', 14) + '<span id="umur">baru saja</span></span>' +
           '</div>' +
         '</div>';
@@ -123,19 +123,7 @@ Router.daftar('antrean', {
         toast(nyala ? 'Bunyi pesanan baru dinyalakan.' : 'Bunyi dimatikan.', 'info');
       });
 
-      ctx.on('#btn-izin', 'click', function (e, t) {
-        Notifikasi.minta().then(function (hasil) {
-          if (hasil === 'granted') {
-            t.remove();
-            Notifikasi.tampilkan('Notifikasi aktif',
-              'Pesanan baru akan muncul di sini walau tab POSKOPI tidak sedang dibuka.', 'uji');
-            toast('Notifikasi dinyalakan.', 'ok');
-          } else if (hasil === 'denied') {
-            toast('Notifikasi diblokir peramban. Bunyi dan judul tab tetap berfungsi.', 'wait');
-            t.remove();
-          }
-        });
-      });
+      ctx.on('#btn-dorong', 'click', function () { modalDorong(); });
 
       ctx.on('[data-saring]', 'click', function (e, t) {
         ctx.st.saring = t.getAttribute('data-saring');
@@ -991,6 +979,104 @@ function modalVoucherBaru(nama, jumlah, sisaCup) {
       '<b>1 gelas gratis</b> dan bisa menukarkannya pada pembelian berikutnya.</p>' +
       '<p class="kecil redup-tx mb0">Sisa cup berjalan sekarang: <b>' + (sisaCup || 0) + '</b>.</p>',
     kaki: '<button class="btn btn-utama btn-penuh" data-tutup>Sudah Disampaikan</button>'
+  });
+}
+
+/* ==========================================================================
+   PENGATURAN NOTIFIKASI
+   --------------------------------------------------------------------------
+   Dibuat sebagai modal, bukan tombol tunggal, karena keadaannya bisa
+   bermacam-macam: belum disiapkan, perlu Home Screen di iPhone, sudah
+   diblokir peramban, atau sudah aktif dan ingin diuji.
+   ========================================================================== */
+function modalDorong() {
+  var aktif = Dorong.aktif(),
+      diblokir = Notifikasi.izin() === 'denied',
+      siap = Dorong.siap(),
+      iosPerluPasang = Dorong.perluHomeScreen();
+
+  var keadaan;
+  if (!siap) {
+    keadaan = '<div class="spanduk spanduk-wait">' + ikon('info', 18) +
+      '<div class="spanduk-isi"><b>Belum disiapkan.</b> Notifikasi di luar aplikasi perlu ' +
+      'dinyalakan sekali oleh pengelola POSKOPI. Sementara ini bunyi bel dan judul tab ' +
+      'tetap berfungsi selama tab POSKOPI terbuka.</div></div>';
+  } else if (iosPerluPasang) {
+    keadaan = '<div class="spanduk spanduk-wait">' + ikon('info', 18) +
+      '<div class="spanduk-isi"><b>Satu langkah lagi di iPhone/iPad.</b> Buka menu ' +
+      '<b>Bagikan</b> di peramban, pilih <b>Tambahkan ke Layar Utama</b>, lalu jalankan ' +
+      'POSKOPI dari ikon itu. Setelah itu tombol di bawah bisa dipakai. ' +
+      'Di Android dan komputer langkah ini tidak diperlukan.</div></div>';
+  } else if (diblokir) {
+    keadaan = '<div class="spanduk spanduk-bad">' + ikon('alert', 18) +
+      '<div class="spanduk-isi"><b>Diblokir peramban.</b> Buka pengaturan situs di peramban ' +
+      'ini, izinkan Notifikasi untuk POSKOPI, lalu muat ulang halaman.</div></div>';
+  } else if (aktif) {
+    keadaan = '<div class="spanduk spanduk-ok">' + ikon('check', 18) +
+      '<div class="spanduk-isi"><b>Aktif di perangkat ini.</b> Pesanan baru akan muncul ' +
+      'walau tab POSKOPI sudah ditutup.</div></div>';
+  } else {
+    keadaan = '<div class="spanduk spanduk-info">' + ikon('bell', 18) +
+      '<div class="spanduk-isi">Nyalakan agar pesanan baru tetap sampai walau tab POSKOPI ' +
+      'ditutup. Perlu dinyalakan sekali di tiap perangkat.</div></div>';
+  }
+
+  Modal.buka({
+    judul: 'Notifikasi Pesanan Baru',
+    isi: keadaan +
+      '<div class="ringkas-kotak mt16">' +
+        '<div class="ringkas-baris"><span>Bunyi bel</span><span>' +
+          (Lonceng.nyala() ? 'Menyala' : 'Mati') + '</span></div>' +
+        '<div class="ringkas-baris"><span>Judul tab berkedip</span><span>Menyala</span></div>' +
+        '<div class="ringkas-baris"><span>Notifikasi di luar aplikasi</span><span>' +
+          (aktif ? 'Aktif' : 'Belum') + '</span></div>' +
+        '<div class="ringkas-baris"><span>Perangkat</span><span class="kecil">' +
+          esc(Dorong.namaPerangkat()) + '</span></div>' +
+      '</div>' +
+      '<div class="bantuan mt8">Bunyi bel dan judul berkedip hanya bekerja selama tab ' +
+      'POSKOPI terbuka. Notifikasi di luar aplikasi tetap sampai walau tabnya ditutup.</div>',
+    kaki: '<button class="btn btn-kedua" data-tutup>Tutup</button>' +
+      (aktif
+        ? '<button class="btn btn-hantu" id="dg-mati">Matikan</button>' +
+          '<button class="btn btn-utama" id="dg-uji">Kirim Uji</button>'
+        : (siap && !diblokir && !iosPerluPasang
+            ? '<button class="btn btn-utama" id="dg-nyala">Nyalakan</button>' : '')),
+    setelah: function (lap) {
+      var bNyala = lap.querySelector('#dg-nyala');
+      if (bNyala) bNyala.addEventListener('click', function () {
+        bNyala.disabled = true;
+        bNyala.innerHTML = '<span class="putar" style="width:16px;height:16px;border-width:2px"></span> Menyiapkan…';
+        Dorong.nyalakan()
+          .then(function () {
+            Modal.tutup();
+            toast('Notifikasi aktif di perangkat ini.', 'ok');
+            Router.muatUlang();
+          })
+          .catch(function (er) {
+            bNyala.disabled = false;
+            bNyala.textContent = 'Nyalakan';
+            toast(er.message, 'bad');
+          });
+      });
+
+      var bUji = lap.querySelector('#dg-uji');
+      if (bUji) bUji.addEventListener('click', function () {
+        bUji.disabled = true;
+        Dorong.uji()
+          .then(function () { toast('Uji terkirim. Tutup tab ini sebentar untuk melihatnya.', 'ok'); })
+          .catch(function (er) { toast(er.message, 'bad'); })
+          .then(function () { bUji.disabled = false; });
+      });
+
+      var bMati = lap.querySelector('#dg-mati');
+      if (bMati) bMati.addEventListener('click', function () {
+        Dorong.matikan().then(function () {
+          Modal.tutup();
+          toast('Notifikasi dimatikan di perangkat ini.', 'info');
+          Router.muatUlang();
+        });
+      });
+    }
   });
 }
 

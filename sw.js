@@ -9,7 +9,7 @@
    hanya untuk berkas tampilan (HTML, CSS, JS, font).
    ========================================================================== */
 
-var VERSI = 'poskopi-1.0.9';   // naikkan setiap rilis agar cache lama dibuang
+var VERSI = 'poskopi-1.1.0';   // naikkan setiap rilis agar cache lama dibuang
 
 var ASET = [
   './',
@@ -20,7 +20,9 @@ var ASET = [
   './js/api.js',
   './js/router.js',
   './js/halaman-pelanggan.js',
-  './js/app.js'
+  './js/app.js',
+  './manifest.webmanifest',
+  './ikon.svg'
   // Modul panel (kasir / pemilik / admin) sengaja tidak diprecache:
   // dimuat sesuai peran saat dibutuhkan, lalu ikut tersimpan lewat fetch di bawah.
 ];
@@ -100,4 +102,57 @@ self.addEventListener('fetch', function (e) {
       })
     );
   }
+});
+
+/* ==========================================================================
+   NOTIFIKASI DORONG
+   --------------------------------------------------------------------------
+   Server mengirim pesan DATA murni lewat FCM, tanpa bagian "notification".
+   Karena itu service worker ini yang menampilkannya sendiri, dan SDK Firebase
+   TIDAK perlu dimuat di sini — satu berkas lebih sedikit, dan tetap bekerja
+   walau CDN Google sedang tidak terjangkau.
+   ========================================================================== */
+
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = {}; }
+
+  // FCM membungkus muatan di bawah "data"; bentuk lain tetap ditoleransi.
+  var isi = d.data || d;
+  var judul = isi.judul || 'POSKOPI',
+      teks = isi.isi || 'Ada pesanan baru.',
+      tuju = isi.url || '#/antrean';
+
+  e.waitUntil(
+    self.registration.showNotification(judul, {
+      body: teks,
+      tag: isi.tag || 'pesanan',
+      renotify: true,
+      requireInteraction: true,      // tetap di layar sampai kasir menyentuhnya
+      data: { url: tuju },
+      vibrate: [160, 80, 160]
+    })
+  );
+});
+
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var tuju = (e.notification.data && e.notification.data.url) || '#/antrean';
+
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (daftar) {
+      // Tab POSKOPI yang sudah terbuka difokuskan, bukan dibuka tab baru —
+      // kasir tidak perlu menutup tumpukan tab sepanjang hari.
+      for (var i = 0; i < daftar.length; i++) {
+        var c = daftar[i];
+        if (c.url.indexOf(self.registration.scope) === 0 && 'focus' in c) {
+          c.navigate(c.url.split('#')[0] + tuju).catch(function () {});
+          return c.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow('./' + tuju);
+      }
+    })
+  );
 });

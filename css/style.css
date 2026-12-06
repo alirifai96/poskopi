@@ -287,6 +287,7 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 .spanduk-wait { background: var(--wait-bg); border-color: #E0C48A; color: var(--wait-tx); }
 .spanduk-bad  { background: var(--bad-bg);  border-color: #E8BDB5; color: var(--bad-tx); }
 .spanduk-info { background: var(--go-bg);   border-color: #BDD2E2; color: var(--go-tx); }
+.spanduk-ok   { background: var(--ok-bg);   border-color: #C3DAB9; color: var(--ok-tx); }
 .spanduk b { font-weight: 700; }
 
 /* ---------- Toast ---------- */

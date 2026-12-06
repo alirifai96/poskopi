@@ -228,6 +228,66 @@ dalam tiga lapis:
 > berjalan di dalam peramban, jadi kalau tabnya ditutup sama sekali, tidak ada
 > yang memberi tahu.
 
+### A8c-3. Notifikasi walau aplikasi ditutup (opsional)
+
+Bunyi bel dan judul tab di bagian sebelumnya hanya bekerja selama tab POSKOPI
+terbuka. Supaya kasir tetap diberi tahu **walau tabnya sudah ditutup**,
+siapkan notifikasi dorong lewat Firebase Cloud Messaging.
+
+Ini **dipasang sekali oleh pengelola POSKOPI** — satu proyek Firebase melayani
+semua kedai. Pemilik kedai dan kasir tidak perlu membuat apa pun. Gratis:
+tidak perlu mengaktifkan Billing dan tidak perlu berkas kunci service account.
+
+**Langkah 1 — Buat proyek Firebase**
+
+1. Buka `https://console.firebase.google.com` dengan **akun Google yang sama**
+   dengan pemilik Apps Script, lalu **Add project**. Google Analytics boleh dilewati.
+2. Di halaman proyek, klik ikon **Web** (`</>`) untuk menambahkan aplikasi web.
+   Beri nama bebas, misalnya "POSKOPI Web". **Hosting tidak perlu dicentang.**
+3. Salin nilai `apiKey`, `authDomain`, `projectId`, `messagingSenderId`, dan
+   `appId` yang muncul. Bisa dilihat lagi kapan saja di
+   **Project settings → General → Your apps**.
+4. Buka **Project settings → Cloud Messaging**. Di bagian **Web Push
+   certificates**, klik **Generate key pair**, lalu salin kuncinya
+   (ini yang disebut `vapidKey`).
+
+**Langkah 2 — Isi di frontend**
+
+Buka `js/config.js`, isi bagian `FIREBASE` dengan keenam nilai tadi. Kalau
+dibiarkan kosong, fitur ini mati dan aplikasi tetap berjalan normal.
+
+**Langkah 3 — Isi di Apps Script**
+
+1. Apps Script → ikon gerigi **Project Settings** → **Script Properties** →
+   tambahkan `ID_FIREBASE_PROJECT` berisi **projectId** yang sama.
+2. Di **Project Settings**, centang **"Show appsscript.json manifest file"**.
+3. Buka berkas `appsscript.json` yang muncul, ganti isinya dengan berkas
+   `appsscript.json` yang disertakan. Berkas ini menambahkan izin
+   `firebase.messaging` dan `script.external_request`.
+4. **Jalankan `migrasiSkema`** (ada tabel baru `PERANGKAT`).
+5. Jalankan fungsi apa pun sekali lalu **setujui izin baru** saat diminta.
+   Tanpa persetujuan ini, pengiriman notifikasi akan diam-diam gagal.
+6. Deploy ulang: **Deploy → Kelola deployment → edit → New version**.
+
+**Langkah 4 — Nyalakan di perangkat kasir**
+
+Di halaman **Pesanan Masuk**, tekan tombol **Nyalakan Notifikasi**, lalu
+**Izinkan**. Perlu dilakukan sekali di tiap perangkat. Tombol **Kirim Uji**
+memastikan jalurnya benar-benar sampai.
+
+> **iPhone dan iPad perlu satu langkah tambahan.** Apple hanya mengizinkan
+> notifikasi untuk situs yang sudah ditambahkan ke Layar Utama: buka menu
+> **Bagikan** → **Tambahkan ke Layar Utama**, lalu jalankan POSKOPI dari ikon
+> itu. Perlu iOS 16.4 atau lebih baru. Di Android dan komputer, langkah ini
+> tidak diperlukan — cukup tekan Izinkan.
+
+> Token perangkat yang sudah tidak berlaku (kasir ganti HP, peramban
+> dibersihkan) dibuang sendiri oleh sistem saat FCM menolaknya, jadi daftarnya
+> tidak menumpuk.
+
+> Kalau Firebase bermasalah atau belum disetel, pesanan pelanggan **tetap
+> tersimpan normal** — notifikasinya saja yang tidak terkirim.
+
 ### A8d. Layanan antar (opsional, bawaannya mati)
 
 Fitur ini **mati secara bawaan**. Selama mati, halaman pelanggan sama sekali

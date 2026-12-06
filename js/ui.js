@@ -986,3 +986,144 @@ var JudulKedip = {
     if (!diam && this._asli !== null) document.title = this._asli;
   }
 };
+
+/* ==========================================================================
+   NOTIFIKASI DORONG — sisi peramban
+   --------------------------------------------------------------------------
+   SDK Firebase dimuat MALAS: hanya saat kasir benar-benar menyalakan
+   notifikasi. Halaman pelanggan dan panel lain tidak ikut menanggung
+   berkasnya.
+
+   Service worker POSKOPI yang sudah ada dipakai ulang (diserahkan lewat
+   serviceWorkerRegistration), bukan firebase-messaging-sw.js terpisah —
+   dua service worker tidak bisa menguasai cakupan yang sama.
+   ========================================================================== */
+var Dorong = {
+  _sdk: null,
+  _token: null,
+
+  /** Konfigurasi Firebase sudah diisi? */
+  siap: function () {
+    var f = (typeof CFG !== 'undefined' && CFG.FIREBASE) || {};
+    return !!(f.apiKey && f.projectId && f.messagingSenderId && f.appId && f.vapidKey);
+  },
+
+  didukung: function () {
+    return this.siap() && 'serviceWorker' in navigator &&
+           'PushManager' in window && Notifikasi.didukung();
+  },
+
+  /**
+   * iOS hanya mengizinkan notifikasi untuk situs yang sudah ditambahkan ke
+   * Home Screen dan dibuka dari sana. Perlu dibedakan agar pesan bantuannya
+   * tepat, bukan sekadar "tidak didukung".
+   */
+  perluHomeScreen: function () {
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) return false;
+    var mandiri = window.navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    return !mandiri;
+  },
+
+  _muatSdk: function () {
+    if (this._sdk) return this._sdk;
+    var V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    this._sdk = muatSkrip(V + 'firebase-app-compat.js')
+      .then(function () { return muatSkrip(V + 'firebase-messaging-compat.js'); })
+      .then(function () {
+        if (!firebase.apps.length) firebase.initializeApp(CFG.FIREBASE);
+        return firebase.messaging();
+      });
+    return this._sdk;
+  },
+
+  /** Nama perangkat yang bisa dikenali pemilik di daftar, seadanya. */
+  namaPerangkat: function () {
+    var u = navigator.userAgent, p = 'Peramban';
+    if (/Android/i.test(u)) p = 'Android';
+    else if (/iPhone|iPad|iPod/i.test(u)) p = 'iPhone/iPad';
+    else if (/Windows/i.test(u)) p = 'Windows';
+    else if (/Mac/i.test(u)) p = 'Mac';
+    var b = /Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome'
+          : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '';
+    return (p + (b ? ' · ' + b : '')).slice(0, 80);
+  },
+
+  /**
+   * Nyalakan di perangkat ini. HARUS dipanggil dari penangan klik:
+   * permintaan izin yang tidak berasal dari tindakan pengguna ditolak.
+   */
+  nyalakan: function () {
+    var self = this;
+    if (!this.siap()) {
+      return Promise.reject(new Error('Notifikasi dorong belum disiapkan untuk aplikasi ini.'));
+    }
+    if (this.perluHomeScreen()) {
+      return Promise.reject(new Error(
+        'Di iPhone/iPad, buka menu Bagikan lalu "Tambahkan ke Layar Utama". ' +
+        'Jalankan POSKOPI dari ikon itu, baru notifikasi bisa dinyalakan.'));
+    }
+
+    return Notifikasi.minta().then(function (izin) {
+      if (izin !== 'granted') throw new Error('Izin notifikasi tidak diberikan.');
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      return self._muatSdk().then(function (messaging) {
+        return messaging.getToken({
+          vapidKey: CFG.FIREBASE.vapidKey,
+          serviceWorkerRegistration: reg
+        });
+      });
+    }).then(function (token) {
+      if (!token) throw new Error('Perangkat ini tidak mengembalikan token notifikasi.');
+      self._token = token;
+      try { localStorage.setItem('fcm_token', token); } catch (e) {}
+      return T('kasir.perangkat.daftar', {
+        token: token, perangkat: self.namaPerangkat()
+      }, { diam: true }).then(function () { return token; });
+    });
+  },
+
+  token: function () {
+    if (this._token) return this._token;
+    try { return localStorage.getItem('fcm_token') || ''; } catch (e) { return ''; }
+  },
+
+  aktif: function () {
+    return !!this.token() && Notifikasi.izin() === 'granted';
+  },
+
+  matikan: function () {
+    var tok = this.token();
+    this._token = null;
+    try { localStorage.removeItem('fcm_token'); } catch (e) {}
+    if (!tok) return Promise.resolve();
+    return T('kasir.perangkat.hapus', { token: tok }, { diam: true }).catch(function () {});
+  },
+
+  uji: function () {
+    var tok = this.token();
+    if (!tok) return Promise.reject(new Error('Perangkat ini belum terdaftar.'));
+    return T('kasir.perangkat.uji', { token: tok }, { diam: true });
+  }
+};
+
+/** Muat satu berkas skrip luar sekali saja. */
+var _SKRIP = {};
+function muatSkrip(url) {
+  if (_SKRIP[url]) return _SKRIP[url];
+  _SKRIP[url] = new Promise(function (ok, gagal) {
+    var s = document.createElement('script');
+    s.src = url;
+    s.async = true;
+    s.onload = function () { ok(); };
+    s.onerror = function () {
+      delete _SKRIP[url];
+      gagal(new Error('Gagal memuat ' + url + '. Periksa koneksi internet.'));
+    };
+    document.head.appendChild(s);
+  });
+  return _SKRIP[url];
+}

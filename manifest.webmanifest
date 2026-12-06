@@ -1,0 +1,15 @@
+{
+  "name": "POSKOPI — Kasir & Promo Kedai Kopi",
+  "short_name": "POSKOPI",
+  "description": "Pesanan online, kasir digital, promo pelanggan, dan laporan untuk kedai kopi.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FAF6F0",
+  "theme_color": "#4A3228",
+  "icons": [
+    { "src": "./ikon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./ikon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

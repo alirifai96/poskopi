@@ -45,7 +45,7 @@ window.CONFIG = {
     projectId: 'poskopi-id',
     storageBucket: "poskopi-id.firebasestorage.app",
     messagingSenderId: '593113777617',
-    appId: ':593113777617:web:11913bc34c0595f09d4cf0',
+    appId: '1:593113777617:web:11913bc34c0595f09d4cf0',
     vapidKey: 'BIZ_EKzM6XQHV0GJmwS-WGFuvJmmukUOeX2yc-2fKPNHG-GSg8986ajLJlFlvqwFqDQyNQCOoKgM177AjfVHHYE'
   }
 };

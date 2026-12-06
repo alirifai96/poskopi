@@ -1,6 +1,6 @@
 # poskopi.id — Notifikasi di Aplikasi APK
 
-Versi aplikasi: **1.1.5**
+Versi aplikasi: **1.1.6** (frontend) · **1.1.5** (Apps Script, tidak berubah)
 
 ---
 
@@ -14,12 +14,12 @@ Yang benar: **biarkan `js/config.js` Anda apa adanya**, lalu ubah satu baris
 saja di dalamnya:
 
 ```js
-VERSI: '1.1.5',     // sebelumnya '1.1.2'
+VERSI: '1.1.6',     // sebelumnya '1.1.2'
 ```
 
 Berkas lain boleh ditimpa semua.
 
-### Berkas yang berubah di 1.1.5
+### Berkas yang berubah di 1.1.6
 
 ```
 index.html              js/app.js               manifest.webmanifest
@@ -32,9 +32,10 @@ css/style.css           js/halaman-kasir.js     ikon-192.png         (baru)
                                                 logo-tanda.png       (baru)
 ```
 
-Di sisi Apps Script, **`Kode.gs` dan `Aksi_Kedai.gs` perlu disalin ulang** —
-keduanya berubah untuk melaporkan penolakan FCM apa adanya. Berkas `.gs` lain
-tidak berubah.
+Di sisi Apps Script, **`Kode.gs` dan `Aksi_Kedai.gs` perlu disalin ulang**
+bila Anda belum memasang 1.1.5 — keduanya berubah di rilis itu untuk
+melaporkan penolakan FCM apa adanya. Kalau 1.1.5 sudah terpasang, tidak ada
+yang perlu diubah di Apps Script untuk 1.1.6.
 
 Satu berkas **dihapus**: `ikon.svg`. Kalau masih ada di repository Anda,
 buang saja — sudah tidak dirujuk lagi:
@@ -98,13 +99,13 @@ TWA (*Trusted Web Activity*) adalah APK yang di dalamnya memakai **mesin
 Chrome**, bukan WebView. Tampilannya tetap aplikasi penuh tanpa alamat
 peramban, tetapi semua kemampuan Chrome tersedia — termasuk notifikasi.
 
-poskopi.id 1.1.5 sudah siap untuk ini: manifest, ikon PNG, dan service worker
+poskopi.id 1.1.6 sudah siap untuk ini: manifest, ikon PNG, dan service worker
 sudah lengkap.
 
 ### Langkah
 
-1. **Deploy dulu versi 1.1.5** ke GitHub Pages seperti biasa
-   (`git add .` → `git commit -m "v1.1.5"` → `git push`).
+1. **Deploy dulu versi 1.1.6** ke GitHub Pages seperti biasa
+   (`git add .` → `git commit -m "v1.1.6"` → `git push`).
    Tunggu 1–2 menit, lalu buka situsnya dan tekan **Ctrl+Shift+R**.
 
 2. Buka **https://www.pwabuilder.com**
@@ -308,3 +309,17 @@ halaman masuk.
 Warna diambil langsung dari berkas logo: coklat ubin `#5B2308`, oranye aksen
 `#EA9030`. Keduanya tercatat di `style.css` sebagai `--logo-coklat` dan
 `--logo-oranye`.
+
+---
+
+## Petak menu Kasir Cepat di HP
+
+Petak menu kini **selalu dua kolom** di layar HP. Sebelumnya lebarnya
+menyesuaikan sendiri dengan batas minimum 165 piksel, sehingga HP selebar
+360 piksel — ukuran yang sangat umum — hanya memuat satu kolom, dan kasir
+harus menggulir dua kali lebih panjang untuk menu yang sama.
+
+Pada HP di bawah 380 piksel, jarak dan padding petak dirapatkan agar dua
+kolom tetap lapang. Diukur pada 320, 360, 390, 412, 430, 540, dan 768 piksel:
+dua kolom di semua lebar HP, empat kolom di tablet, dan tidak ada yang meluar
+ke samping di mana pun.

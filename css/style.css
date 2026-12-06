@@ -726,6 +726,25 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
   .pos-kaki { position: static; }        /* di HP halaman yang digulir, bukan panel */
 }
 
+/* Di HP, petak menu dipatok DUA kolom.
+   Dengan auto-fill minmax(165px, 1fr), HP selebar 360px hanya memuat satu
+   kolom — kasir harus menggulir jauh lebih panjang untuk menu yang sama.
+   minmax(0, 1fr), bukan 1fr: batas bawah 1fr adalah auto, sehingga satu nama
+   menu yang panjang bisa melebarkan tracknya dan membuat halaman meluar
+   ke samping. */
+@media (max-width: 620px) {
+  .menu-petak { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+/* HP sempit (320–380px): petak dirapatkan agar dua kolom tetap lapang. */
+@media (max-width: 380px) {
+  .pos-kiri { padding: 14px; }
+  .menu-petak { gap: 8px; }
+  .petak { padding: 10px; min-height: 100px; }
+  .petak .pn { font-size: 14px; }
+  .petak .ph { font-size: 13px; }
+  .petak-foto { height: 68px; margin-bottom: 8px; }
+}
+
 /* ---------- Daftar ketersediaan ---------- */
 .ters-baris { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--putih); border: 1px solid var(--sand); border-radius: var(--r-kartu); margin-bottom: 8px; }
 .ters-baris.mati { opacity: .6; }
@@ -763,7 +782,7 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 .isi-hal, .plg, .kartu, .panel, .kartu-promo { max-width: 100%; }
 .kartu-promo { overflow: hidden; }
-.menu-tubuh, .pos-item .nm, .sisi-user .nm { overflow-wrap: anywhere; }
+.menu-tubuh, .pos-item .nm, .sisi-user .nm, .petak .pn { overflow-wrap: anywhere; }
 .mono { overflow-wrap: anywhere; }
 
 @media (max-width: 420px) {

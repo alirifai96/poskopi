@@ -1337,6 +1337,7 @@ function isiModalStruk(lap, d) {
       (bisaBt ? '<button class="btn btn-utama" id="st-bt">' + ikon('bluetooth', 18) +
         ' Cetak Bluetooth</button>' : '') +
       '<button class="btn btn-kedua" id="st-cetak">' + ikon('printer', 18) + ' Cetak</button>' +
+      '<button class="btn btn-kedua" id="st-pdf">' + ikon('download', 18) + ' Simpan PDF</button>' +
       (o.no_hp ? '<button class="btn btn-kedua" id="st-wa">' + ikon('send', 18) +
         ' Kirim WhatsApp</button>' : '') +
       '<button class="btn btn-hantu" id="st-salin">' + ikon('copy', 18) + ' Salin</button>' +
@@ -1349,6 +1350,10 @@ function isiModalStruk(lap, d) {
   });
 
   lap.querySelector('#st-cetak').addEventListener('click', function () { cetakStruk(d); });
+  /* Jalur terpisah dari tombol Cetak, bukan pelengkap: di Android, dialog
+     cetak selalu memaksa A4/Letter dan mengabaikan ukuran yang diminta CSS.
+     PDF ini dibuat sendiri, jadi ukurannya pasti di semua perangkat. */
+  lap.querySelector('#st-pdf').addEventListener('click', function () { simpanPdfStruk(d); });
   lap.querySelector('#st-salin').addEventListener('click', function () { salin(strukTeks(d)); });
 
   var bWa = lap.querySelector('#st-wa');

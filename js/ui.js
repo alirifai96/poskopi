@@ -972,7 +972,7 @@ function gayaCetak_(kertas, fontPx, tinggiMm) {
     '#' + ID_WADAH_CETAK + ' pre {' +
       'margin:0; white-space:pre; color:#000; width:' + kertas.cetak + 'mm;' +
       'font-family:"Courier New",Courier,"DejaVu Sans Mono",monospace;' +
-      'font-size:' + fontPx + 'px; line-height:1.28; letter-spacing:0;' +
+      'font-size:' + fontPx + 'px; line-height:' + JARAK_BARIS + '; letter-spacing:0;' +
       'font-variant-ligatures:none; -webkit-font-smoothing:none;' +
     '}' +
   '}';
@@ -1002,7 +1002,7 @@ function cetakStruk(d) {
        tinggi yang diukur adalah tinggi yang nanti benar-benar tercetak. */
     pre.style.width = kertas.cetak + 'mm';
     pre.style.fontSize = fs + 'px';
-    pre.style.lineHeight = '1.28';
+    pre.style.lineHeight = String(JARAK_BARIS);
     var tinggiIsiMm = pre.getBoundingClientRect().height / MM_KE_PX,
         tinggiMm = Math.ceil(tinggiIsiMm + ATAS_STRUK_MM + BAWAH_STRUK_MM);
     if (!(tinggiMm > 0) || !isFinite(tinggiMm)) tinggiMm = 297;   // pengukuran gagal
@@ -1023,6 +1023,111 @@ function cetakStruk(d) {
     document.fonts.ready.then(jalankan, jalankan);
   } else {
     setTimeout(jalankan, 50);
+  }
+}
+
+/* ---------- Jalur 3: berkas PDF berukuran tepat, dibuat sendiri ------------
+
+   Chrome di Android MENGABAIKAN @page size. Ukuran kertas ditentukan oleh
+   dialog cetak Android, dan daftarnya hanya berisi A4, Letter, dan Legal —
+   tidak ada 58mm. Akibatnya "Simpan sebagai PDF" di HP selalu menghasilkan
+   A4 dengan struk kecil di pojok, berapa pun yang ditulis di CSS. Tidak ada
+   CSS yang bisa mengalahkan itu.
+
+   Jadi untuk HP, PDF-nya dibuat sendiri. Struk hanya berisi teks monospace
+   satu warna, sehingga cukup dengan Courier — salah satu dari 14 font baku
+   PDF yang tidak perlu disertakan dalam berkas. Lebar majunya pasti 600/1000
+   em menurut spesifikasi PDF, jadi ukuran fontnya bisa dihitung tepat tanpa
+   perlu diukur:
+
+       pitch = lebar_cetak / jumlah_kolom      (58mm -> 48/32 = 1,5 mm)
+       ukuran font = pitch / 0,6
+
+   1,5 mm kebetulan persis selebar sel karakter 12 titik pada 203 dpi — sama
+   dengan yang dicetak printer termalnya sendiri.
+   -------------------------------------------------------------------------- */
+
+var MM_KE_PT = 72 / 25.4;
+var JARAK_BARIS = 1.28;          // dipakai jalur cetak maupun PDF
+
+/** Teks aman untuk string PDF: hanya Latin-1, tanda kurung diloloskan. */
+function teksPdf_(t) {
+  return String(t)
+    .replace(/[^\x20-\xFF]/g, '?')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+}
+
+/**
+ * Bangun PDF satu halaman berisi struk, berukuran tepat sesuai profil kertas.
+ *
+ * Seluruh isinya Latin-1, jadi panjang string sama dengan jumlah bita — itu
+ * yang membuat tabel xref bisa dihitung langsung dari posisi karakter.
+ */
+function pdfStruk(d, kertas) {
+  kertas = kertas || kertasStruk();
+  var baris = barisStrukLengkap(d, kertas.kolom),
+      pitchMm = kertas.cetak / kertas.kolom,
+      sizePt = (pitchMm / 0.6) * MM_KE_PT,
+      leadingPt = sizePt * JARAK_BARIS,
+      tepiMm = (kertas.kertas - kertas.cetak) / 2,
+      lebarPt = kertas.kertas * MM_KE_PT,
+      tinggiPt = (ATAS_STRUK_MM + BAWAH_STRUK_MM) * MM_KE_PT + baris.length * leadingPt;
+
+  var isi = ['BT', '/F1 ' + sizePt.toFixed(4) + ' Tf', leadingPt.toFixed(4) + ' TL',
+             (tepiMm * MM_KE_PT).toFixed(2) + ' ' +
+             (tinggiPt - ATAS_STRUK_MM * MM_KE_PT - sizePt).toFixed(2) + ' Td'];
+  baris.forEach(function (b, i) {
+    if (i) isi.push('T*');
+    isi.push('(' + teksPdf_(b) + ') Tj');
+  });
+  isi.push('ET');
+  var aliran = isi.join('\n');
+
+  var obj = [
+    '<</Type/Catalog/Pages 2 0 R>>',
+    '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + lebarPt.toFixed(2) + ' ' +
+      tinggiPt.toFixed(2) + ']/Resources<</Font<</F1 5 0 R>>>>/Contents 4 0 R>>',
+    '<</Length ' + aliran.length + '>>\nstream\n' + aliran + '\nendstream',
+    '<</Type/Font/Subtype/Type1/BaseFont/Courier/Encoding/WinAnsiEncoding>>'
+  ];
+
+  var keluar = '%PDF-1.4\n', posisi = [];
+  obj.forEach(function (o, i) {
+    posisi.push(keluar.length);
+    keluar += (i + 1) + ' 0 obj\n' + o + '\nendobj\n';
+  });
+  var awalXref = keluar.length;
+  keluar += 'xref\n0 ' + (obj.length + 1) + '\n0000000000 65535 f \n';
+  posisi.forEach(function (x) {
+    keluar += ('0000000000' + x).slice(-10) + ' 00000 n \n';
+  });
+  keluar += 'trailer\n<</Size ' + (obj.length + 1) + '/Root 1 0 R>>\n' +
+            'startxref\n' + awalXref + '\n%%EOF\n';
+
+  var bita = new Uint8Array(keluar.length);
+  for (var i = 0; i < keluar.length; i++) bita[i] = keluar.charCodeAt(i) & 0xff;
+  return bita;
+}
+
+/** Unduh struk sebagai PDF berukuran tepat. */
+function simpanPdfStruk(d) {
+  try {
+    var kertas = kertasStruk(),
+        blob = new Blob([pdfStruk(d, kertas)], { type: 'application/pdf' }),
+        url = URL.createObjectURL(blob),
+        a = document.createElement('a');
+    a.href = url;
+    a.download = 'Struk-' + String(d.pesanan.no_pesanan).replace(/[^\w-]/g, '') + '.pdf';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('PDF ' + kertas.kertas + ' mm tersimpan.', 'ok');
+  } catch (e) {
+    toast('Gagal membuat PDF: ' + (e && e.message), 'bad');
   }
 }
 

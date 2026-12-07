@@ -1,5 +1,5 @@
 /* ==========================================================================
-   POSKOPI SaaS — app.js
+   ALORA SaaS — app.js
    Kerangka aplikasi, halaman masuk, dan proses boot.
    --------------------------------------------------------------------------
    Dua wajah dalam satu aplikasi:
@@ -63,8 +63,8 @@ var Shell = {
     akar.innerHTML =
       '<aside class="sisi">' +
         '<div class="sisi-logo"><div class="nm">' +
-          '<img class="sisi-tanda" src="logo-tanda.png" width="29" height="22" alt="">' +
-          '<span class="kata">pos<span class="aksen">kopi</span>.id</span></div>' +
+          '<img class="sisi-tanda" src="logo-tanda.png" width="26" height="26" alt="">' +
+          '<span class="kata">ALORA</span></div>' +
           '<div class="sub">' + esc(namaKedai) + '</div></div>' +
         '<nav class="sisi-nav" id="nav-sisi">' + this.itemNav(b) + '</nav>' +
         '<div class="sisi-kaki">' +
@@ -85,6 +85,7 @@ var Shell = {
               esc(String(me.nama || '?').charAt(0).toUpperCase()) + '</button>' +
           '</div>' +
         '</header>' +
+        spandukStatusAtas(b) +
         '<main class="isi" id="isi-utama"></main>' +
       '</div>' +
       '<nav class="tab-bawah" id="tab-bawah">' + this.itemTab(b) + '</nav>';
@@ -152,7 +153,7 @@ var Shell = {
     Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (a) {
       a.classList.toggle('aktif', a.getAttribute('data-tab') === id);
     });
-    document.title = ((Halaman[id] && Halaman[id].judul) || 'poskopi.id') + ' — poskopi.id';
+    document.title = ((Halaman[id] && Halaman[id].judul) || 'ALORA') + ' — ALORA';
   },
 
   /** Gambar ulang menu setelah boot berubah (badge/langganan). */
@@ -179,7 +180,7 @@ Router.daftar('masuk', {
 
     ctx.el.className = 'isi-hal masuk-layar';
     ctx.el.innerHTML = '<div class="masuk-kartu">' +
-      '<img class="masuk-logo" src="logo-poskopi.png" width="96" height="96" alt="poskopi.id" decoding="async">' +
+      '<img class="masuk-logo" src="logo-alora.png" width="96" height="96" alt="ALORA" decoding="async">' +
       '<div class="masuk-sub">' + (mode === 'kasir' ? 'Panel Kasir' : 'Panel Pengelola') + '</div>' +
       '<div id="galat-masuk"></div>' +
 
@@ -196,6 +197,9 @@ Router.daftar('masuk', {
             kolomSandi('l-sandi', 'class="input" autocomplete="current-password"') + '</div>') +
 
       '<button class="btn btn-utama btn-penuh btn-besar" id="l-masuk">Masuk</button>' +
+
+      (SLUG ? '' : '<div class="tengah mt16 kecil">Belum punya kedai? ' +
+        '<a href="#/daftar" class="tautan tebal">Coba gratis 30 hari</a></div>') +
 
       '<div class="tengah mt24 kecil redup-tx">' +
         (mode === 'kasir'
@@ -286,6 +290,115 @@ Router.daftar('masuk', {
   }
 });
 
+Router.daftar('daftar', {
+  judul: 'Coba Gratis',
+  publik: true,
+
+  render: function (ctx) {
+    ctx.el.className = 'isi-hal masuk-layar';
+    ctx.el.innerHTML = '<div class="masuk-kartu">' +
+      '<img class="masuk-logo" src="logo-alora.png" width="96" height="96" alt="ALORA" decoding="async">' +
+      '<div class="masuk-sub">Coba Gratis 30 Hari</div>' +
+      '<div id="galat-daftar"></div>' +
+
+      '<div class="grup"><label class="label" for="d-kedai">Nama Kedai</label>' +
+        '<input class="input" id="d-kedai" maxlength="60" placeholder="Kopi Senja" autocomplete="organization"></div>' +
+      '<div class="grup"><label class="label" for="d-nama">Nama Anda</label>' +
+        '<input class="input" id="d-nama" maxlength="60" placeholder="Nama pemilik" autocomplete="name"></div>' +
+      '<div class="grup"><label class="label" for="d-kontak">Nomor HP atau Email</label>' +
+        '<input class="input" id="d-kontak" placeholder="0812xxxxxxx" autocomplete="username">' +
+        '<div class="bantuan">Dipakai untuk masuk. Tidak ada kode OTP.</div></div>' +
+      '<div class="grup"><label class="label" for="d-sandi">Kata Sandi</label>' +
+        kolomSandi('d-sandi', 'class="input" autocomplete="new-password"') +
+        '<div class="bantuan">Minimal 8 karakter.</div></div>' +
+
+      '<button class="btn btn-utama btn-penuh btn-besar" id="d-kirim">Mulai Coba Gratis</button>' +
+      '<div class="bantuan mt16">Tanpa kartu kredit. Setelah 30 hari, data tetap bisa dilihat ' +
+      'dan transaksi dibuka lagi begitu pembayaran dikonfirmasi.</div>' +
+      '<div class="tengah mt24 kecil redup-tx">Sudah punya kedai? ' +
+        '<a href="#/masuk" class="tautan">Masuk di sini</a></div>' +
+      '</div>';
+
+    function kirim() {
+      var btn = ctx.el.querySelector('#d-kirim'),
+          galat = ctx.el.querySelector('#galat-daftar');
+      galat.innerHTML = '';
+      btn.disabled = true;
+      btn.textContent = 'Menyiapkan kedai\u2026';
+
+      T('daftar.kedai', {
+        nama_kedai: ctx.el.querySelector('#d-kedai').value.trim(),
+        nama_pemilik: ctx.el.querySelector('#d-nama').value.trim(),
+        kontak: ctx.el.querySelector('#d-kontak').value.trim(),
+        sandi: ctx.el.querySelector('#d-sandi').value
+      }).then(function (res) {
+        /* Pendaftaran langsung mengembalikan token, jadi tidak perlu masuk
+           ulang — satu langkah lagi adalah satu langkah lagi yang bisa gagal
+           tepat setelah orang menyerahkan datanya. */
+        Sesi.simpan(res.token, res.me);
+        return Modul.siapkan(res.me.peran).then(function () {
+          return T('auth.boot', {});
+        }).then(function (boot) {
+          Sesi.terapkanBoot(boot);
+          Shell.modeKini = '';
+          Router.pergi(Shell.halamanAwal());
+          toast('Selamat datang! Masa coba sampai ' + res.trial_sampai + '.', 'ok');
+        });
+      }).catch(function (er) {
+        btn.disabled = false;
+        btn.textContent = 'Mulai Coba Gratis';
+        galat.innerHTML = kotakGalatMasuk(er.message);
+      });
+    }
+
+    ctx.on('#d-kirim', 'click', kirim);
+    ctx.on('.input', 'keydown', function (e) { if (e.key === 'Enter') kirim(); });
+    ctx.pasang();
+    API.hangatkan('masuk');
+  }
+});
+
+/**
+ * Spanduk status langganan di atas isi halaman.
+ *
+ * Ditampilkan hanya saat ada yang perlu diketahui: masa coba berjalan, jatuh
+ * tempo sudah dekat, atau kedai sudah terkunci. Spanduk permanen yang selalu
+ * ada akan berhenti dibaca orang justru sebelum hari ia penting.
+ */
+function spandukStatusAtas(b) {
+  var lg = b && b.langganan;
+  if (!lg || !b.me || b.me.peran === 'SUPERADMIN') return '';
+
+  var pemilik = b.me.peran === 'OWNER',
+      ajakan = pemilik
+        ? '<a class="btn btn-utama btn-kecil" href="#/langganan">Berlangganan</a>'
+        : '';
+
+  if (lg.terkunci) {
+    return '<div class="lg-spanduk lg-terkunci">' + ikon('alert', 18) +
+      '<span class="isi-tx"><b>Masa aktif berakhir' +
+      (lg.jatuh_tempo ? ' ' + tgl(lg.jatuh_tempo) : '') + '.</b> ' +
+      'Data lama tetap bisa dilihat, transaksi baru dibuka lagi setelah pembayaran dikonfirmasi.' +
+      (pemilik ? '' : ' Hubungi pemilik kedai.') + '</span>' + ajakan + '</div>';
+  }
+
+  if (lg.trial) {
+    var sisa = lg.sisa_hari;
+    return '<div class="lg-spanduk ' + (sisa <= 7 ? 'lg-dekat' : 'lg-trial') + '">' +
+      ikon('info', 18) + '<span class="isi-tx">' +
+      (sisa <= 0 ? '<b>Masa coba berakhir hari ini.</b>'
+                 : 'Masa coba gratis — <b>sisa ' + sisa + ' hari</b>, sampai ' + tgl(lg.jatuh_tempo) + '.') +
+      '</span>' + ajakan + '</div>';
+  }
+
+  if (lg.peringatan && lg.sisa_hari <= 7) {
+    return '<div class="lg-spanduk lg-dekat">' + ikon('info', 18) +
+      '<span class="isi-tx">Langganan berakhir ' + tgl(lg.jatuh_tempo) +
+      ' — <b>sisa ' + lg.sisa_hari + ' hari</b>.</span>' + ajakan + '</div>';
+  }
+  return '';
+}
+
 function kotakGalatMasuk(pesan) {
   return '<div class="spanduk spanduk-bad" style="margin-bottom:16px">' + ikon('alert', 18) +
     '<div class="spanduk-isi">' + esc(pesan) + '</div></div>';
@@ -342,7 +455,7 @@ function gagalModul(er) {
   if (s) s.remove();
   document.getElementById('akar').innerHTML =
     '<div class="masuk-layar"><div class="masuk-kartu">' +
-      '<img class="masuk-logo" src="logo-poskopi.png" width="96" height="96" alt="poskopi.id" decoding="async">' +
+      '<img class="masuk-logo" src="logo-alora.png" width="96" height="96" alt="ALORA" decoding="async">' +
       '<div class="spanduk spanduk-bad mt16">' + ikon('alert', 20) +
         '<div class="spanduk-isi">' + esc((er && er.message) || 'Gagal memuat aplikasi.') + '</div></div>' +
       '<button class="btn btn-utama btn-penuh mt16" onclick="location.reload()">Muat Ulang</button>' +
@@ -376,7 +489,7 @@ function prefetchPeran() {
     document.getElementById('splash').classList.add('pergi');
     document.getElementById('akar').innerHTML =
       '<div class="masuk-layar"><div class="masuk-kartu">' +
-        '<img class="masuk-logo" src="logo-poskopi.png" width="96" height="96" alt="poskopi.id" decoding="async">' +
+        '<img class="masuk-logo" src="logo-alora.png" width="96" height="96" alt="ALORA" decoding="async">' +
         '<div class="spanduk spanduk-bad mt16">' + ikon('alert', 20) +
           '<div class="spanduk-isi"><b>Alamat API belum diisi.</b><br>' +
           'Buka berkas <code>js/config.js</code>, isi <code>GAS_API_URL</code> dengan URL ' +

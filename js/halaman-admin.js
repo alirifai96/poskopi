@@ -1,5 +1,5 @@
 /* ==========================================================================
-   POSKOPI SaaS — halaman-admin.js
+   ALORA SaaS — halaman-admin.js
    Panel Super Admin: dasbor sistem, kelola kedai, paket, verifikasi, audit.
    ========================================================================== */
 

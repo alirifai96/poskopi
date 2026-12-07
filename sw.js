@@ -1,5 +1,5 @@
 /* ==========================================================================
-   POSKOPI SaaS — sw.js (Service Worker)
+   ALORA SaaS — sw.js (Service Worker)
    --------------------------------------------------------------------------
    Aset statis disimpan di peramban supaya kunjungan berikutnya terbuka
    seketika, bahkan di koneksi lambat.
@@ -9,7 +9,7 @@
    hanya untuk berkas tampilan (HTML, CSS, JS, font).
    ========================================================================== */
 
-var VERSI = 'poskopi-1.3.3';   // naikkan setiap rilis agar cache lama dibuang
+var VERSI = 'alora-1.5.0';   // naikkan setiap rilis agar cache lama dibuang
 
 var ASET = [
   './',
@@ -24,7 +24,7 @@ var ASET = [
   './manifest.webmanifest',
   './ikon-192.png',
   './favicon.png',
-  './logo-poskopi.png'
+  './logo-alora.png'
   // Modul panel (kasir / pemilik / admin) sengaja tidak diprecache:
   // dimuat sesuai peran saat dibutuhkan, lalu ikut tersimpan lewat fetch di bawah.
 ];
@@ -121,7 +121,7 @@ self.addEventListener('push', function (e) {
 
   // FCM membungkus muatan di bawah "data"; bentuk lain tetap ditoleransi.
   var isi = d.data || d;
-  var judul = isi.judul || 'POSKOPI',
+  var judul = isi.judul || 'ALORA',
       teks = isi.isi || 'Ada pesanan baru.',
       tuju = isi.url || '#/antrean';
 
@@ -143,7 +143,7 @@ self.addEventListener('notificationclick', function (e) {
 
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (daftar) {
-      // Tab POSKOPI yang sudah terbuka difokuskan, bukan dibuka tab baru —
+      // Tab ALORA yang sudah terbuka difokuskan, bukan dibuka tab baru —
       // kasir tidak perlu menutup tumpukan tab sepanjang hari.
       for (var i = 0; i < daftar.length; i++) {
         var c = daftar[i];

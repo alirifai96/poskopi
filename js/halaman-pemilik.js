@@ -1,5 +1,5 @@
 /* ==========================================================================
-   POSKOPI SaaS — halaman-pemilik.js
+   ALORA SaaS — halaman-pemilik.js
    Panel pemilik kedai: dasbor, menu, promo, kasir, pelanggan, laporan,
    langganan, profil.
    ========================================================================== */

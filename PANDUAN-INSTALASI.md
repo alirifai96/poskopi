@@ -1,4 +1,4 @@
-# PANDUAN INSTALASI — POSKOPI SaaS
+# PANDUAN INSTALASI — ALORA SaaS
 
 Aplikasi ini punya dua bagian yang dipasang terpisah:
 
@@ -20,7 +20,7 @@ yang baru muncul di akhir Bagian A.
    Sebaiknya pakai akun khusus, bukan akun pribadi — seluruh spreadsheet dan folder
    akan tersimpan di Drive akun ini.
 2. Klik **New project**.
-3. Beri nama proyek: **POSKOPI SaaS**.
+3. Beri nama proyek: **ALORA SaaS**.
 
 ### A2. Salin keenam berkas backend
 
@@ -47,7 +47,7 @@ Di panel kiri editor Apps Script ada daftar berkas. Berkas bawaan bernama `Code.
 Buka berkas **Setup**, cari dua baris di bagian paling atas:
 
 ```javascript
-var ADMIN_EMAIL = 'admin@poskopi.id';
+var ADMIN_EMAIL = 'admin@alora.id';
 var ADMIN_SANDI = 'GantiSandiIni2026!';
 ```
 
@@ -61,7 +61,7 @@ pertama. Simpan.
 3. Google akan meminta izin:
    - Klik **Review permissions** → pilih akun Anda
    - Muncul peringatan "Google hasn't verified this app" → klik **Advanced** →
-     **Go to POSKOPI SaaS (unsafe)**. Ini normal untuk skrip buatan sendiri.
+     **Go to ALORA SaaS (unsafe)**. Ini normal untuk skrip buatan sendiri.
    - Klik **Allow**.
 4. Tunggu sampai selesai (sekitar 15–30 detik), lalu buka **Execution log** di bawah.
 
@@ -75,7 +75,7 @@ Anda akan melihat:
 ```
 
 > ⚠️ **Jangan jalankan `setupAwal` lebih dari sekali.** Menjalankannya dua kali membuat
-> folder dan spreadsheet kembar. Kalau terlanjur, hapus manual folder "POSKOPI SaaS"
+> folder dan spreadsheet kembar. Kalau terlanjur, hapus manual folder "ALORA SaaS"
 > di Drive dan hapus semua isi Script Properties, baru ulangi.
 
 ### A5. Isi rekening sistem
@@ -211,7 +211,7 @@ ketersediaan menu. Pemberitahuannya tiga lapis:
 1. **Bunyi bel** — dua nada pendek. Ini yang paling penting, karena kasir
    sering sedang menghadap mesin kopi, bukan layar. Bisa dimatikan lewat ikon
    lonceng di kanan atas halaman; setelannya tersimpan per perangkat.
-2. **Judul tab berkedip** — menampilkan `(2) PESANAN BARU` saat tab POSKOPI
+2. **Judul tab berkedip** — menampilkan `(2) PESANAN BARU` saat tab ALORA
    tidak sedang dibuka, dan berhenti sendiri begitu kasir kembali melihatnya.
 3. **Notifikasi sistem** — muncul di luar peramban. Perlu izin sekali: tekan
    tombol **Nyalakan Notifikasi** di halaman Pesanan Masuk. Kalau izinnya
@@ -233,17 +233,17 @@ tombol **Lihat** yang langsung membuka antreannya.
 > hemat kuota. Keduanya bisa diubah di `js/config.js`
 > (`REFRESH_KASIR_MS` dan `REFRESH_KASIR_SEMBUNYI_MS`).
 
-> Tab POSKOPI harus tetap **terbuka** di perangkat kasir. Notifikasi ini
+> Tab ALORA harus tetap **terbuka** di perangkat kasir. Notifikasi ini
 > berjalan di dalam peramban, jadi kalau tabnya ditutup sama sekali, tidak ada
 > yang memberi tahu.
 
 ### A8c-3. Notifikasi walau aplikasi ditutup (opsional)
 
-Bunyi bel dan judul tab di bagian sebelumnya hanya bekerja selama tab POSKOPI
+Bunyi bel dan judul tab di bagian sebelumnya hanya bekerja selama tab ALORA
 terbuka. Supaya kasir tetap diberi tahu **walau tabnya sudah ditutup**,
 siapkan notifikasi dorong lewat Firebase Cloud Messaging.
 
-Ini **dipasang sekali oleh pengelola POSKOPI** — satu proyek Firebase melayani
+Ini **dipasang sekali oleh pengelola ALORA** — satu proyek Firebase melayani
 semua kedai. Pemilik kedai dan kasir tidak perlu membuat apa pun. Gratis:
 tidak perlu mengaktifkan Billing dan tidak perlu berkas kunci service account.
 
@@ -252,7 +252,7 @@ tidak perlu mengaktifkan Billing dan tidak perlu berkas kunci service account.
 1. Buka `https://console.firebase.google.com` dengan **akun Google yang sama**
    dengan pemilik Apps Script, lalu **Add project**. Google Analytics boleh dilewati.
 2. Di halaman proyek, klik ikon **Web** (`</>`) untuk menambahkan aplikasi web.
-   Beri nama bebas, misalnya "POSKOPI Web". **Hosting tidak perlu dicentang.**
+   Beri nama bebas, misalnya "ALORA Web". **Hosting tidak perlu dicentang.**
 3. Salin nilai `apiKey`, `authDomain`, `projectId`, `messagingSenderId`, dan
    `appId` yang muncul. Bisa dilihat lagi kapan saja di
    **Project settings → General → Your apps**.
@@ -286,7 +286,7 @@ memastikan jalurnya benar-benar sampai.
 
 > **iPhone dan iPad perlu satu langkah tambahan.** Apple hanya mengizinkan
 > notifikasi untuk situs yang sudah ditambahkan ke Layar Utama: buka menu
-> **Bagikan** → **Tambahkan ke Layar Utama**, lalu jalankan POSKOPI dari ikon
+> **Bagikan** → **Tambahkan ke Layar Utama**, lalu jalankan ALORA dari ikon
 > itu. Perlu iOS 16.4 atau lebih baru. Di Android dan komputer, langkah ini
 > tidak diperlukan — cukup tekan Izinkan.
 
@@ -381,7 +381,7 @@ Harus muncul `✅ Spreadsheet master OK` beserta daftar tab dan jumlah pemicu.
 
 ## MEMPERBARUI KE VERSI BARU
 
-Kalau POSKOPI sudah berjalan dan Anda menerima berkas versi baru:
+Kalau ALORA sudah berjalan dan Anda menerima berkas versi baru:
 
 1. **Backend** — buka editor Apps Script, tempel isi setiap berkas `.gs` yang
    dikirim menimpa isi berkas lama dengan nama yang sama, lalu **Simpan**.
@@ -407,8 +407,8 @@ Kalau POSKOPI sudah berjalan dan Anda menerima berkas versi baru:
 
 ### B1. Ekstrak dan isi konfigurasi
 
-1. Unduh `poskopi-frontend.zip`, lalu **ekstrak** ke folder yang mudah ditemukan,
-   misalnya `Documents\poskopi`.
+1. Unduh `alora-frontend.zip`, lalu **ekstrak** ke folder yang mudah ditemukan,
+   misalnya `Documents\alora`.
 2. Folder hasil ekstraksi itulah **folder kerja Anda**. Isinya harus langsung terlihat:
 
    ```
@@ -460,7 +460,7 @@ akun GitHub agar riwayat terhubung ke profil Anda.
 
 1. Daftar/masuk di <https://github.com>.
 2. Klik **+** (kanan atas) → **New repository**.
-3. Isi nama, misalnya `poskopi`.
+3. Isi nama, misalnya `alora`.
 4. Pilih **Public** — GitHub Pages gratis hanya untuk repository publik. Ini aman,
    karena berkas frontend tidak memuat kata sandi apa pun, hanya alamat API yang
    memang bersifat publik.

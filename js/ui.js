@@ -1,5 +1,5 @@
 /* ==========================================================================
-   POSKOPI SaaS — ui.js
+   ALORA SaaS — ui.js
    Format, ikon, toast, modal, skeleton, unggah berkas
    Vanilla JS murni. Tidak ada framework, tidak ada CDN selain font.
    ========================================================================== */
@@ -637,7 +637,7 @@ var PROFIL_KERTAS = {
   '58': { kertas: 58, cetak: 48, kolom: 32, label: '58 mm (kecil)' },
   '80': { kertas: 80, cetak: 72, kolom: 48, label: '80 mm (lebar)' }
 };
-var KUNCI_KERTAS = 'poskopi_kertas';
+var KUNCI_KERTAS = 'alora_kertas';
 
 function kertasStruk() {
   var v;
@@ -1136,7 +1136,7 @@ function simpanPdfStruk(d) {
    --------------------------------------------------------------------------
    Tiga lapis, karena kasir belum tentu sedang menatap layar:
      1. Bunyi     — paling penting; terdengar walau kasir menghadap mesin kopi
-     2. Judul tab — berkedip saat tab POSKOPI tidak sedang dibuka
+     2. Judul tab — berkedip saat tab ALORA tidak sedang dibuka
      3. Notifikasi sistem — muncul di luar peramban, perlu izin sekali
 
    Bunyinya dibangkitkan Web Audio, bukan berkas audio. Alasannya: tidak ada
@@ -1224,7 +1224,7 @@ var Notifikasi = {
     if (this.izin() !== 'granted') return;
     try {
       var n = new Notification(judul, {
-        body: isi, tag: tag || 'poskopi', renotify: true, badge: undefined
+        body: isi, tag: tag || 'alora', renotify: true, badge: undefined
       });
       n.onclick = function () { try { window.focus(); n.close(); } catch (e) {} };
       setTimeout(function () { try { n.close(); } catch (e) {} }, 12000);
@@ -1261,7 +1261,7 @@ var JudulKedip = {
    notifikasi. Halaman pelanggan dan panel lain tidak ikut menanggung
    berkasnya.
 
-   Service worker POSKOPI yang sudah ada dipakai ulang (diserahkan lewat
+   Service worker ALORA yang sudah ada dipakai ulang (diserahkan lewat
    serviceWorkerRegistration), bukan firebase-messaging-sw.js terpisah —
    dua service worker tidak bisa menguasai cakupan yang sama.
    ========================================================================== */
@@ -1269,8 +1269,8 @@ var JudulKedip = {
    Dorong.nyalakan() tidak pernah bercerita hal yang berbeda. */
 var PESAN_DORONG = {
   'belum-disiapkan':
-    'Notifikasi luar aplikasi belum disiapkan oleh pengelola poskopi.id. ' +
-    'Bunyi bel dan judul berkedip tetap berfungsi selama poskopi.id terbuka.',
+    'Notifikasi luar aplikasi belum disiapkan oleh pengelola ALORA. ' +
+    'Bunyi bel dan judul berkedip tetap berfungsi selama ALORA terbuka.',
   'apk-webview':
     'Aplikasi APK ini dibungkus WebView, yang tidak menyediakan notifikasi web — ' +
     'jadi ini bukan soal izin. Izin notifikasi Android yang sudah Anda berikan ' +
@@ -1280,17 +1280,17 @@ var PESAN_DORONG = {
     'Peramban di perangkat ini tidak mendukung notifikasi web. Coba Chrome versi terbaru.',
   'ios-layar-utama':
     'Di iPhone/iPad, buka menu Bagikan lalu "Tambahkan ke Layar Utama". ' +
-    'Jalankan poskopi.id dari ikon itu, baru notifikasi bisa dinyalakan.',
+    'Jalankan ALORA dari ikon itu, baru notifikasi bisa dinyalakan.',
   'diblokir':
     'Notifikasi diblokir untuk situs ini. Buka pengaturan situs di peramban, ' +
-    'izinkan Notifikasi untuk poskopi.id, lalu muat ulang halaman.',
+    'izinkan Notifikasi untuk ALORA, lalu muat ulang halaman.',
   'tak-muncul':
     'Permintaan izin tidak muncul di perangkat ini, jadi notifikasi belum bisa ' +
     'dinyalakan. Biasanya karena aplikasi dibuka dari pembungkus APK, bukan dari ' +
-    'Chrome. Coba buka poskopi.id di Chrome.',
+    'Chrome. Coba buka ALORA di Chrome.',
   'ditolak':
     'Izin notifikasi ditolak. Buka pengaturan situs di peramban, izinkan ' +
-    'Notifikasi untuk poskopi.id, lalu coba lagi.',
+    'Notifikasi untuk ALORA, lalu coba lagi.',
   'konfig-salah':
     'Server Google menolak pendaftarannya karena kolom berikut di js/config.js —'
 };

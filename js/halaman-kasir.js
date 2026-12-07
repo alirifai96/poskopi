@@ -1,5 +1,5 @@
 /* ==========================================================================
-   POSKOPI SaaS — halaman-kasir.js
+   ALORA SaaS — halaman-kasir.js
    Panel kasir: antrean pesanan, kasir cepat (POS), ketersediaan menu.
    Dipakai sambil berdiri saat ramai — target sentuh besar, gerak minimal.
    ========================================================================== */
@@ -1209,10 +1209,10 @@ function modalDorong() {
   } else if (aktif) {
     keadaan = '<div class="spanduk spanduk-ok">' + ikon('check', 18) +
       '<div class="spanduk-isi"><b>Aktif di perangkat ini.</b> Pesanan baru akan muncul ' +
-      'walau tab poskopi.id sudah ditutup.</div></div>';
+      'walau tab ALORA sudah ditutup.</div></div>';
   } else {
     keadaan = '<div class="spanduk spanduk-info">' + ikon('bell', 18) +
-      '<div class="spanduk-isi">Nyalakan agar pesanan baru tetap sampai walau tab poskopi.id ' +
+      '<div class="spanduk-isi">Nyalakan agar pesanan baru tetap sampai walau tab ALORA ' +
       'ditutup. Perlu dinyalakan sekali di tiap perangkat.</div></div>';
   }
 
@@ -1229,7 +1229,7 @@ function modalDorong() {
           esc(Dorong.namaPerangkat()) + '</span></div>' +
       '</div>' +
       '<div class="bantuan mt8">Bunyi bel dan judul berkedip hanya bekerja selama tab ' +
-      'poskopi.id terbuka. Notifikasi di luar aplikasi tetap sampai walau tabnya ditutup.</div>' +
+      'ALORA terbuka. Notifikasi di luar aplikasi tetap sampai walau tabnya ditutup.</div>' +
       panelDiagnosa(),
     kaki: '<button class="btn btn-kedua" data-tutup>Tutup</button>' +
       (aktif

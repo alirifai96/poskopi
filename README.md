@@ -1,6 +1,6 @@
-# POSKOPI SaaS — Frontend
+# ALORA SaaS — Frontend
 
-Frontend statis (HTML/CSS/JS vanilla) untuk aplikasi POSKOPI SaaS.
+Frontend statis (HTML/CSS/JS vanilla) untuk aplikasi ALORA SaaS.
 Backend berjalan terpisah sebagai Google Apps Script Web App.
 
 ## Struktur

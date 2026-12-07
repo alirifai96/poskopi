@@ -1,5 +1,5 @@
 /* ==========================================================================
-   POSKOPI SaaS — Sistem desain "Warm Operational Hospitality"
+   ALORA SaaS — Sistem desain "Warm Operational Hospitality"
    Espresso · Terracotta · Sage · Caramel · Cream
    ========================================================================== */
 
@@ -28,7 +28,7 @@
   --bad-bg:  #F8E5E2;  --bad-tx:  #9A3226;
   --net-bg:  #F2EBE1;  --net-tx:  #7A6A5D;
 
-  /* Warna logo resmi poskopi.id — diambil langsung dari berkas logonya.
+  /* Warna logo resmi ALORA — diambil langsung dari berkas logonya.
      Dipakai untuk merek, bukan untuk antarmuka. */
   --logo-coklat: #5B2308;
   --logo-oranye: #EA9030;
@@ -352,12 +352,12 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
   display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
 }
 .sisi-logo { padding: 18px 20px; border-bottom: 1px solid rgba(255,255,255,.1); }
-/* Merek di bilah sisi mengikuti logo: tanda P putih + kata poskopi.id,
+/* Merek di bilah sisi mengikuti logo: tanda P putih + kata ALORA,
    dengan 'kopi' memakai oranye logo. Huruf sans, bukan Fraunces —
    wordmark resminya memang sans membulat, bukan serif. */
 .sisi-logo .nm { display: flex; align-items: center; gap: 9px;
   font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
-.sisi-tanda { width: 29px; height: 22px; flex: 0 0 auto; }
+.sisi-tanda { width: 26px; height: 26px; flex: 0 0 auto; }
 .sisi-logo .aksen { color: var(--logo-oranye); }
 .sisi-logo .sub { font-size: 12px; color: rgba(255,255,255,.6); margin-top: 2px; }
 .sisi-nav { flex: 1; padding: 12px; overflow-y: auto; }
@@ -901,3 +901,19 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
   color: var(--driftwood); margin-top: 2px;
 }
 .petak-stok.tipis { color: var(--bad-tx); }
+
+/* ── Tautan teks biasa & spanduk langganan ───────────────────────────────── */
+.tautan { color: var(--terracotta); text-decoration: none; }
+.tautan:hover { color: var(--terracotta-h); text-decoration: underline; }
+
+/* Spanduk status langganan di atas aplikasi. Lebar penuh dan menempel di
+   bawah bilah atas supaya tidak bisa dilewatkan tanpa menghalangi pekerjaan. */
+.lg-spanduk {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 16px; font-size: 14px; border-bottom: 1px solid var(--sand);
+}
+.lg-spanduk .isi-tx { flex: 1; min-width: 200px; }
+.lg-spanduk .btn { flex: none; }
+.lg-trial    { background: var(--go-bg);   color: var(--go-tx); }
+.lg-dekat    { background: var(--wait-bg); color: var(--wait-tx); }
+.lg-terkunci { background: var(--bad-bg);  color: var(--bad-tx); }

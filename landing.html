@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALORA — Kasir, Pesanan Online, dan Promo untuk Kedai Kopi</title>
+<meta name="description" content="Pesanan online, kasir digital, stok, dan kartu promo pelanggan dalam satu aplikasi. Coba gratis 30 hari, tanpa kartu kredit.">
+<meta name="theme-color" content="#5B2308">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<!-- Halaman ini sengaja berdiri sendiri: tanpa JS aplikasi, tanpa pemanggilan
+     jaringan, dan semua gayanya di dalam berkas. Pengunjung pertama biasanya
+     datang dari tautan WhatsApp di jaringan seluler yang lambat, dan halaman
+     promosi yang menunggu bundel aplikasi dimuat akan kehilangan mereka
+     sebelum sempat terbaca. -->
+<style>
+  :root{
+    --coklat:#5B2308; --oranye:#EA9030; --krem:#FAF6F0; --oat:#F2EBE1;
+    --pasir:#E4D9C9; --tinta:#2E2622; --kayu:#7A6A5D; --putih:#fff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--krem); color:var(--tinta);
+    font:16px/1.65 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .bungkus{max-width:1040px;margin:0 auto;padding:0 20px}
+  a{color:var(--coklat)}
+
+  header{background:var(--coklat);color:var(--putih)}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:16px 0}
+  .merek{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.01em}
+  .merek img{width:26px;height:26px}
+  .merek .or{color:var(--oranye)}
+  .nav a.masuk{color:var(--putih);text-decoration:none;font-size:14px;font-weight:600;opacity:.9}
+  .nav a.masuk:hover{opacity:1;text-decoration:underline}
+
+  .hero{padding:56px 0 64px;text-align:center}
+  .hero h1{
+    font:700 clamp(30px,5.2vw,46px)/1.15 Fraunces,Georgia,serif;
+    margin:0 0 16px;letter-spacing:-.02em;
+  }
+  .hero p{max-width:600px;margin:0 auto 28px;font-size:clamp(16px,2.2vw,19px);opacity:.92}
+  .cta{
+    display:inline-block;background:var(--oranye);color:#3A1600;text-decoration:none;
+    font-weight:700;font-size:17px;padding:15px 34px;border-radius:12px;
+    box-shadow:0 6px 20px rgba(0,0,0,.18);
+  }
+  .cta:hover{background:#f59d3f}
+  .hero small{display:block;margin-top:14px;font-size:13px;opacity:.75}
+
+  section{padding:56px 0}
+  h2{font:700 clamp(23px,3.4vw,30px)/1.2 Fraunces,Georgia,serif;margin:0 0 8px;text-align:center}
+  .sub{text-align:center;color:var(--kayu);margin:0 auto 36px;max-width:560px}
+
+  .petak{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+  .kartu{background:var(--putih);border:1px solid var(--pasir);border-radius:14px;padding:22px}
+  .kartu h3{margin:0 0 6px;font-size:17px}
+  .kartu p{margin:0;color:var(--kayu);font-size:15px}
+
+  .harga-wrap{background:var(--oat)}
+  .harga{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;max-width:700px;margin:0 auto}
+  .paket{background:var(--putih);border:2px solid var(--pasir);border-radius:16px;padding:26px;text-align:center;position:relative}
+  .paket.unggul{border-color:var(--oranye)}
+  .pita{
+    position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+    background:var(--oranye);color:#3A1600;font-size:12px;font-weight:700;
+    padding:4px 14px;border-radius:99px;white-space:nowrap;
+  }
+  .paket .nm{font-size:15px;color:var(--kayu);margin-bottom:6px}
+  .paket .rp{font:700 34px/1.1 Fraunces,Georgia,serif;color:var(--coklat)}
+  .paket .per{font-size:14px;color:var(--kayu);margin-bottom:4px}
+  .coret{color:var(--kayu);text-decoration:line-through;font-size:16px}
+  .hemat{display:inline-block;margin-top:8px;background:#E7F0E9;color:#3F6B4A;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px}
+
+  ul.cek{list-style:none;padding:0;margin:26px auto 0;max-width:560px}
+  ul.cek li{padding:9px 0 9px 30px;position:relative;border-bottom:1px solid var(--pasir)}
+  ul.cek li:last-child{border-bottom:none}
+  ul.cek li::before{content:"✓";position:absolute;left:4px;color:var(--oranye);font-weight:700}
+
+  .tutup{background:var(--coklat);color:var(--putih);text-align:center}
+  .tutup h2{color:var(--putih)}
+  .tutup .sub{color:rgba(255,255,255,.8)}
+
+  footer{background:var(--tinta);color:rgba(255,255,255,.65);font-size:13px;text-align:center;padding:26px 0}
+  footer a{color:rgba(255,255,255,.85)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bungkus">
+    <div class="nav">
+      <span class="merek"><img src="logo-tanda.png" alt="">ALORA</span>
+      <a class="masuk" href="index.html#/masuk">Masuk</a>
+    </div>
+    <div class="hero">
+      <h1>Kedai kopi Anda, rapi dari pesanan sampai laporan</h1>
+      <p>Pelanggan memesan lewat tautan, kasir memproses antrean, stok berkurang
+         sendiri, dan kartu promo berjalan otomatis. Semuanya dari satu layar.</p>
+      <a class="cta" href="index.html#/daftar">Coba Gratis 1 Bulan</a>
+      <small>Tanpa kartu kredit · Tanpa kode OTP · Siap dipakai dalam satu menit</small>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="bungkus">
+    <h2>Yang Anda dapat</h2>
+    <p class="sub">Dirancang untuk kedai kecil yang dikerjakan sendiri atau berdua.</p>
+    <div class="petak">
+      <div class="kartu"><h3>Pesanan online</h3><p>Bagikan satu tautan. Pelanggan memilih menu dari HP mereka sendiri, pesanannya langsung masuk antrean kasir.</p></div>
+      <div class="kartu"><h3>Kasir digital</h3><p>Antrean urut dari yang paling lama menunggu. Tunai, transfer, dan QRIS, dengan struk yang bisa dicetak atau dikirim.</p></div>
+      <div class="kartu"><h3>Kartu promo</h3><p>Beli sepuluh gratis satu, dihitung otomatis dari nomor HP pelanggan. Tanpa kartu kertas yang hilang.</p></div>
+      <div class="kartu"><h3>Stok</h3><p>Opsional dan dipilih per menu. Stok berkurang saat pesanan masuk, dan menu yang habis berhenti bisa dipesan.</p></div>
+      <div class="kartu"><h3>Laporan</h3><p>Omzet harian, menu terlaris, dan rekap transaksi. Siap dilihat kapan saja tanpa menghitung manual.</p></div>
+      <div class="kartu"><h3>Pengantaran</h3><p>Opsional. Alamat dan catatan pelanggan langsung terkirim ke WhatsApp kedai.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="harga-wrap">
+  <div class="bungkus">
+    <h2>Harga</h2>
+    <p class="sub">Coba dulu satu bulan penuh. Bayar hanya kalau cocok.</p>
+    <div class="harga">
+      <div class="paket">
+        <div class="nm">Bulanan</div>
+        <div class="rp">Rp 45.000</div>
+        <div class="per">per bulan · setara Rp 1.500 per hari</div>
+      </div>
+      <div class="paket unggul">
+        <span class="pita">Hemat Rp 180.000</span>
+        <div class="nm">Tahunan</div>
+        <div class="rp">Rp 360.000</div>
+        <div class="per"><span class="coret">Rp 540.000</span> per tahun</div>
+        <span class="hemat">Gratis 4 bulan</span>
+      </div>
+    </div>
+    <ul class="cek">
+      <li>Semua fitur, tanpa pengurangan di paket mana pun</li>
+      <li>Sampai dua akun kasir per kedai</li>
+      <li>Pembayaran lewat transfer, tunai, atau QRIS</li>
+      <li>Setelah masa coba habis, data Anda tetap aman dan bisa dilihat</li>
+    </ul>
+  </div>
+</section>
+
+<section class="tutup">
+  <div class="bungkus">
+    <h2>Mulai hari ini</h2>
+    <p class="sub">Isi nama kedai, nomor HP, dan kata sandi. Kedai Anda langsung siap dipakai.</p>
+    <a class="cta" href="index.html#/daftar">Coba Gratis 1 Bulan</a>
+  </div>
+</section>
+
+<footer>
+  <div class="bungkus">
+    ALORA · <a href="index.html#/masuk">Masuk ke aplikasi</a>
+  </div>
+</footer>
+
+</body>
+</html>

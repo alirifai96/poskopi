@@ -1,5 +1,5 @@
 /* ==========================================================================
-   POSKOPI SaaS — api.js
+   ALORA SaaS — api.js
    Klien API + lapisan data SWR + penggabung batch + prefetch
    --------------------------------------------------------------------------
    Aturan yang membuat aplikasi terasa instan:

@@ -190,7 +190,8 @@ Router.daftar('menu', {
                     '<span class="menu-harga">' + rp(m.harga) + '</span>' +
                     (m.habis
                       ? '<span class="lencana l-bad">Habis</span>'
-                      : '<button class="btn btn-utama btn-kecil" data-tambah="' + esc(m.id) + '">+ Tambah</button>') +
+                      : (m.sisa ? '<span class="lencana l-wait">Tersisa ' + m.sisa + '</span>' : '') +
+                        '<button class="btn btn-utama btn-kecil" data-tambah="' + esc(m.id) + '">+ Tambah</button>') +
                   '</div>' +
                 '</div>' +
               '</div>';

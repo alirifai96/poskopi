@@ -117,14 +117,26 @@ Router.daftar('menu-kelola', {
       if (ctx.basi()) return;
       var cari = (ctx.st.cari || '').toLowerCase(),
           fKat = ctx.st.kat || '',
-          fStatus = ctx.st.status || '';
+          /* Bawaannya hanya menu aktif. Sebelumnya arsip ikut tampil, sehingga
+             menu yang baru diarsipkan tetap terlihat di daftar — terbaca
+             seolah penghapusannya gagal. */
+          fStatus = ctx.st.status === undefined ? 'AKTIF' : ctx.st.status,
+          jmlArsip = d.menu.filter(function (m) { return m.status !== 'AKTIF'; }).length;
 
       var baris = d.menu.filter(function (m) {
         if (cari && m.nama.toLowerCase().indexOf(cari) < 0) return false;
         if (fKat && m.kategori_id !== fKat) return false;
-        if (fStatus && m.status !== fStatus) return false;
+        if (fStatus !== 'semua' && m.status !== fStatus) return false;
         return true;
       });
+
+      /* Menu tanpa pelacakan ditulis "\u2014", bukan 0: nol berarti habis,
+         sedangkan menu yang tidak dilacak justru tak terbatas. */
+      function selStok(m) {
+        if (!m.lacak_stok) return '<span class="redup-tx">\u2014</span>';
+        var kelas = m.stok === 0 ? 'l-bad' : (m.stok_menipis ? 'l-wait' : 'l-ok');
+        return '<span class="lencana ' + kelas + '">' + m.stok + '</span>';
+      }
 
       var html = '<div class="antara halaman-judul"><h2>Menu & Kategori</h2>' +
         '<div class="rata gap8">' +
@@ -137,16 +149,21 @@ Router.daftar('menu-kelola', {
           '<input class="input" id="f-cari" placeholder="Cari menu" value="' + esc(ctx.st.cari || '') + '"></div>' +
         '<select class="pilih" id="f-kat"><option value="">Semua Kategori</option>' +
           d.kategori.map(function (c) {
-            return '<option value="' + esc(c.id) + '"' + (fKat === c.id ? ' selected' : '') + '>' + esc(c.nama) + '</option>';
+            return '<option value="' + esc(c.id) + '"' + (fKat === c.id ? ' selected' : '') + '>' +
+              esc(c.nama) + (c.status === 'AKTIF' ? '' : ' (arsip)') + '</option>';
           }).join('') + '</select>' +
-        '<select class="pilih" id="f-status"><option value="">Semua Status</option>' +
-          '<option value="AKTIF"' + (fStatus === 'AKTIF' ? ' selected' : '') + '>Aktif</option>' +
-          '<option value="NONAKTIF"' + (fStatus === 'NONAKTIF' ? ' selected' : '') + '>Nonaktif</option></select>' +
+        '<select class="pilih" id="f-status">' +
+          '<option value="AKTIF"' + (fStatus === 'AKTIF' ? ' selected' : '') + '>Menu Aktif</option>' +
+          '<option value="NONAKTIF"' + (fStatus === 'NONAKTIF' ? ' selected' : '') + '>Arsip' +
+            (jmlArsip ? ' (' + jmlArsip + ')' : '') + '</option>' +
+          '<option value="semua"' + (fStatus === 'semua' ? ' selected' : '') + '>Aktif + Arsip</option>' +
+        '</select>' +
       '</div>';
 
       html += '<div class="panel"><div class="tabel-bungkus"><table class="tabel">' +
         '<thead><tr><th>Nama Menu</th><th>Kategori</th><th class="num">Harga</th>' +
-        '<th>Ikut Promo</th><th>Ketersediaan</th><th>Status</th><th></th></tr></thead><tbody>' +
+        '<th>Ikut Promo</th>' + (d.stok_aktif ? '<th class="num">Stok</th>' : '') +
+        '<th>Ketersediaan</th><th>Status</th><th></th></tr></thead><tbody>' +
         (baris.length ? baris.map(function (m) {
           return '<tr' + (m.status !== 'AKTIF' ? ' class="redup"' : '') + '>' +
             '<td><b>' + esc(m.nama) + '</b>' +
@@ -154,21 +171,38 @@ Router.daftar('menu-kelola', {
             '<td>' + esc(m.kategori) + '</td>' +
             '<td class="num">' + rp(m.harga) + '</td>' +
             '<td>' + (m.ikut_promo ? '<span style="color:var(--ok-tx)">' + ikon('check', 16) + '</span>' : '<span class="redup-tx">—</span>') + '</td>' +
+            (d.stok_aktif ? '<td class="num">' + selStok(m) + '</td>' : '') +
             '<td>' + lencana(m.habis ? 'HABIS' : 'TERSEDIA') + '</td>' +
             '<td>' + lencana(m.status) + '</td>' +
             '<td class="aksi-sel">' +
+              (d.stok_aktif && m.lacak_stok
+                ? '<button class="ikon-btn" data-aksi="stok" data-id="' + esc(m.id) +
+                  '" data-nama="' + esc(m.nama) + '" data-stok="' + m.stok +
+                  '" title="Isi ulang stok">' + ikon('package', 18) + '</button>'
+                : '') +
               '<button class="ikon-btn" data-aksi="edit" data-id="' + esc(m.id) + '" title="Ubah">' + ikon('edit', 18) + '</button>' +
               (m.status === 'AKTIF'
-                ? '<button class="ikon-btn" data-aksi="hapus" data-id="' + esc(m.id) + '" data-nama="' + esc(m.nama) + '" title="Nonaktifkan">' + ikon('trash', 18) + '</button>'
-                : '<button class="ikon-btn" data-aksi="pulih" data-id="' + esc(m.id) + '" title="Aktifkan">' + ikon('refresh', 18) + '</button>') +
+                ? '<button class="ikon-btn" data-aksi="arsip" data-id="' + esc(m.id) + '" data-nama="' + esc(m.nama) + '" title="Arsipkan">' + ikon('inbox', 18) + '</button>'
+                : '<button class="ikon-btn" data-aksi="pulih" data-id="' + esc(m.id) + '" title="Aktifkan lagi">' + ikon('refresh', 18) + '</button>') +
+              /* Hapus permanen hanya muncul bila menu belum pernah masuk satu
+                 transaksi pun. Menampilkannya lalu menolak saat diklik membuat
+                 pemilik mengira ada yang rusak. */
+              (m.dipakai === 0
+                ? '<button class="ikon-btn ikon-bahaya" data-aksi="musnah" data-id="' + esc(m.id) +
+                  '" data-nama="' + esc(m.nama) + '" title="Hapus permanen">' + ikon('trash', 18) + '</button>'
+                : '<span class="ikon-btn mati" title="Sudah dipakai di ' + m.dipakai +
+                  ' transaksi — hanya bisa diarsipkan">' + ikon('trash', 18) + '</span>') +
             '</td></tr>';
-        }).join('') : '<tr><td colspan="7">' + kosong('coffee', 'Belum ada menu', 'Tambahkan menu pertama Anda.') + '</td></tr>') +
+        }).join('') : '<tr><td colspan="' + (d.stok_aktif ? 8 : 7) + '">' + kosong('coffee', 'Belum ada menu', 'Tambahkan menu pertama Anda.') + '</td></tr>') +
         '</tbody></table></div>' +
         '<div class="halaman-nav"><span class="info">Menampilkan ' + baris.length + ' dari ' + d.menu.length + ' menu</span></div>' +
       '</div>';
 
-      html += '<div class="bantuan">Menu yang dinonaktifkan tidak dihapus — transaksi lama tetap utuh ' +
-        'karena nama dan harga disimpan menyertai tiap transaksi.</div>';
+      html += '<div class="bantuan">Menu yang <b>diarsipkan</b> hilang dari halaman pelanggan ' +
+        'dan kasir, tetapi laporan lama tetap utuh dan menunya bisa diaktifkan lagi. ' +
+        '<b>Hapus permanen</b> hanya tersedia untuk menu yang belum pernah masuk transaksi — ' +
+        'setelah dipakai, menghapus baris menunya akan membuat perhitungan cup pada pesanan ' +
+        'yang masih di antrean berhenti terhitung.</div>';
 
       ctx.el.innerHTML = html;
 
@@ -180,16 +214,35 @@ Router.daftar('menu-kelola', {
         tambah: function () { Router.pergi('menu-form'); },
         edit: function (t) { Router.pergi('menu-form', { id: t.getAttribute('data-id') }); },
         kategori: function () { modalKategori(d.kategori); },
-        hapus: function (t) {
+        stok: function (t) { modalStok(t.getAttribute('data-id'),
+          t.getAttribute('data-nama'), parseInt(t.getAttribute('data-stok'), 10) || 0); },
+        arsip: function (t) {
           konfirmasi({
-            judul: 'Nonaktifkan "' + t.getAttribute('data-nama') + '"?',
-            isi: '<p>Menu akan hilang dari halaman pelanggan, tetapi transaksi lama tetap utuh. ' +
-                 'Anda bisa mengaktifkannya lagi kapan saja.</p>',
-            ya: 'Nonaktifkan'
+            judul: 'Arsipkan "' + t.getAttribute('data-nama') + '"?',
+            isi: '<p>Menu akan hilang dari halaman pelanggan dan kasir, tetapi laporan lama ' +
+                 'tetap utuh. Anda bisa mengaktifkannya lagi kapan saja lewat filter ' +
+                 '<b>Arsip</b>.</p>',
+            ya: 'Arsipkan'
           }).then(function (ok) {
             if (!ok) return;
             T('menu.hapus', { id: t.getAttribute('data-id') }, { sesudah: [['menu.list', {}]] })
-              .then(function () { toast('Menu dinonaktifkan.', 'ok'); Router.muatUlang(); })
+              .then(function () { toast('Menu diarsipkan.', 'ok'); Router.muatUlang(); })
+              .catch(function (e) { toast(e.message, 'bad'); });
+          });
+        },
+        musnah: function (t) {
+          konfirmasi({
+            judul: 'Hapus "' + t.getAttribute('data-nama') + '" permanen?',
+            isi: '<p>Menu ini belum pernah masuk transaksi, jadi aman dihapus sepenuhnya. ' +
+                 'Barisnya akan hilang dari spreadsheet dan <b>tidak bisa dikembalikan</b>.</p>' +
+                 '<p>Kalau Anda hanya ingin menyembunyikannya dari pelanggan, pilih ' +
+                 '<b>Arsipkan</b> saja.</p>',
+            ya: 'Hapus permanen', bahaya: true
+          }).then(function (ok) {
+            if (!ok) return;
+            T('menu.hapus', { id: t.getAttribute('data-id'), permanen: true },
+              { sesudah: [['menu.list', {}]] })
+              .then(function () { toast('Menu dihapus permanen.', 'ok'); Router.muatUlang(); })
               .catch(function (e) { toast(e.message, 'bad'); });
           });
         },
@@ -205,18 +258,120 @@ Router.daftar('menu-kelola', {
   }
 });
 
+/**
+ * Isi ulang atau setel stok satu menu.
+ *
+ * Dua mode dipisah karena maksudnya berbeda: "tambah" untuk barang yang baru
+ * datang, "setel" untuk hasil menghitung fisik. Menggabungkannya jadi satu
+ * kotak isian memaksa pemilik berhitung sendiri, dan di situlah salah angka
+ * terjadi.
+ */
+function modalStok(id, nama, sekarang) {
+  Modal.buka({
+    judul: 'Stok \u2014 ' + nama,
+    isi: '<div class="ringkas-kotak mb16"><div class="ringkas-baris">' +
+        '<span>Sisa stok sekarang</span><span class="tebal">' + sekarang + '</span></div></div>' +
+      '<div class="grup"><label class="label">Tindakan</label>' +
+        '<div class="radio-kartu terpilih" data-mode="tambah"><div class="radio-bulat"></div><div>' +
+          '<div class="radio-judul">Tambah stok</div>' +
+          '<div class="radio-ket">Barang baru datang. Jumlahnya dijumlahkan ke sisa.</div>' +
+        '</div></div>' +
+        '<div class="radio-kartu" data-mode="setel"><div class="radio-bulat"></div><div>' +
+          '<div class="radio-judul">Setel jadi</div>' +
+          '<div class="radio-ket">Hasil hitung fisik. Angka sisa diganti.</div>' +
+        '</div></div></div>' +
+      '<div class="grup"><label class="label" for="s-jml">Jumlah</label>' +
+        '<input class="input num" id="s-jml" inputmode="numeric" value="" placeholder="0"></div>' +
+      '<div class="grup"><label class="label" for="s-cat">Catatan <span class="redup-tx">(opsional)</span></label>' +
+        '<input class="input" id="s-cat" maxlength="120" placeholder="mis. kiriman pagi"></div>' +
+      '<div class="bantuan" id="s-hasil"></div>',
+    kaki: '<button class="btn btn-kedua" data-tutup>Batal</button>' +
+          '<button class="btn btn-utama" id="s-simpan">Simpan</button>',
+    setelah: function (lap) {
+      function mode() {
+        var t = lap.querySelector('.radio-kartu.terpilih');
+        return t ? t.getAttribute('data-mode') : 'tambah';
+      }
+      function perbarui() {
+        var n = parseInt(lap.querySelector('#s-jml').value, 10);
+        var out = lap.querySelector('#s-hasil');
+        if (isNaN(n)) { out.textContent = ''; return; }
+        var hasil = mode() === 'setel' ? n : sekarang + n;
+        out.innerHTML = hasil < 0
+          ? '<b class="bad-tx">Hasilnya ' + hasil + ' \u2014 stok tidak boleh negatif.</b>'
+          : 'Sisa stok menjadi <b>' + hasil + '</b>' + (hasil === 0 ? ' (menu ditandai habis)' : '') + '.';
+      }
+      lap.addEventListener('click', function (e) {
+        var t = e.target.closest('.radio-kartu[data-mode]');
+        if (!t) return;
+        [].slice.call(lap.querySelectorAll('.radio-kartu[data-mode]'))
+          .forEach(function (x) { x.classList.toggle('terpilih', x === t); });
+        perbarui();
+      });
+      lap.querySelector('#s-jml').addEventListener('input', perbarui);
+      lap.querySelector('#s-jml').focus();
+
+      lap.querySelector('#s-simpan').addEventListener('click', function () {
+        var n = parseInt(lap.querySelector('#s-jml').value, 10);
+        if (isNaN(n)) return toast('Isi jumlahnya dulu.', 'bad');
+        T('menu.stok', { id: id, mode: mode(), jumlah: n,
+                         catatan: lap.querySelector('#s-cat').value.trim() },
+          { sesudah: [['menu.list', {}]] })
+          .then(function (r) {
+            Modal.tutup();
+            toast('Stok ' + nama + ': ' + r.sebelum + ' \u2192 ' + r.stok, 'ok');
+            Router.muatUlang();
+          })
+          .catch(function (e) { toast(e.message, 'bad'); });
+      });
+    }
+  });
+}
+
 function modalKategori(kategori) {
+  /* Dua hitungan yang berbeda, dan dulu tercampur: pengarsipan dihalangi oleh
+     menu AKTIF saja, sementara hapus permanen dihalangi oleh SEMUA menu
+     termasuk yang diarsipkan. Keduanya ditulis apa adanya supaya tombol yang
+     tidak tersedia punya alasan yang terbaca. */
+  function barisKat(c) {
+    var arsip = c.status !== 'AKTIF',
+        ket = c.jumlah === 0 ? 'Belum berisi menu'
+            : c.jumlah + ' menu' + (c.jumlah_aktif !== c.jumlah
+                ? ' (' + c.jumlah_aktif + ' aktif, ' + (c.jumlah - c.jumlah_aktif) + ' arsip)' : '');
+    return '<div class="kat-baris' + (arsip ? ' redup' : '') + '">' +
+      '<div class="kat-nama"><b>' + esc(c.nama) + '</b>' +
+        '<div class="kecil redup-tx">' + ket + '</div></div>' +
+      '<div class="rata gap8">' + lencana(c.status) +
+        (arsip
+          ? '<button class="ikon-btn" data-pulih-kat="' + esc(c.id) + '" title="Aktifkan lagi">' +
+            ikon('refresh', 18) + '</button>'
+          : '<button class="ikon-btn" data-arsip-kat="' + esc(c.id) + '" data-nama="' + esc(c.nama) +
+            '" title="Arsipkan">' + ikon('inbox', 18) + '</button>') +
+        (c.jumlah === 0
+          ? '<button class="ikon-btn ikon-bahaya" data-musnah-kat="' + esc(c.id) +
+            '" data-nama="' + esc(c.nama) + '" title="Hapus permanen">' + ikon('trash', 18) + '</button>'
+          : '<span class="ikon-btn mati" title="Masih dipakai ' + c.jumlah +
+            ' menu — pindahkan atau hapus menunya dulu">' + ikon('trash', 18) + '</span>') +
+      '</div></div>';
+  }
+
   Modal.buka({
     judul: 'Kelola Kategori',
-    isi: '<div id="kat-list">' + kategori.map(function (c) {
-        return '<div class="antara" style="padding:10px 0;border-bottom:1px solid var(--oat)">' +
-          '<div><b>' + esc(c.nama) + '</b><div class="kecil redup-tx">' + c.jumlah + ' menu</div></div>' +
-          '<div class="rata gap8">' + lencana(c.status) +
-          '<button class="ikon-btn" data-hapus-kat="' + esc(c.id) + '">' + ikon('trash', 18) + '</button></div></div>';
-      }).join('') + '</div>' +
+    isi: '<div id="kat-list">' +
+        (kategori.length ? kategori.map(barisKat).join('')
+          : '<div class="bantuan">Belum ada kategori.</div>') + '</div>' +
       '<div class="rata mt16"><input class="input" id="kat-baru" placeholder="Nama kategori baru…">' +
-      '<button class="btn btn-utama" id="kat-tambah">Tambah</button></div>',
+      '<button class="btn btn-utama" id="kat-tambah">Tambah</button></div>' +
+      '<div class="bantuan mt8">Kategori yang <b>diarsipkan</b> tidak bisa dipilih untuk menu baru, ' +
+      'tetapi menu lama yang memakainya tetap menampilkan namanya. <b>Hapus permanen</b> hanya ' +
+      'tersedia untuk kategori yang belum berisi menu sama sekali.</div>',
     setelah: function (lap) {
+      function kirim(aksi, muatan, pesan) {
+        T('kategori.hapus', muatan, { sesudah: [['menu.list', {}]] })
+          .then(function () { Modal.tutup(); toast(pesan, 'ok'); Router.muatUlang(); })
+          .catch(function (er) { toast(er.message, 'bad'); });
+      }
+
       lap.querySelector('#kat-tambah').addEventListener('click', function () {
         var v = lap.querySelector('#kat-baru').value.trim();
         if (!v) return;
@@ -224,12 +379,38 @@ function modalKategori(kategori) {
           .then(function () { Modal.tutup(); toast('Kategori ditambahkan.', 'ok'); Router.muatUlang(); })
           .catch(function (e) { toast(e.message, 'bad'); });
       });
+
       lap.addEventListener('click', function (e) {
-        var t = e.target.closest('[data-hapus-kat]');
-        if (!t) return;
-        T('kategori.hapus', { id: t.getAttribute('data-hapus-kat') }, { sesudah: [['menu.list', {}]] })
-          .then(function () { Modal.tutup(); toast('Kategori dinonaktifkan.', 'ok'); Router.muatUlang(); })
-          .catch(function (er) { toast(er.message, 'bad'); });
+        var pulih = e.target.closest('[data-pulih-kat]');
+        if (pulih) {
+          return kirim('pulih', { id: pulih.getAttribute('data-pulih-kat'), pulihkan: true },
+            'Kategori diaktifkan.');
+        }
+
+        var arsip = e.target.closest('[data-arsip-kat]');
+        if (arsip) {
+          return konfirmasi({
+            judul: 'Arsipkan kategori "' + arsip.getAttribute('data-nama') + '"?',
+            isi: '<p>Kategori tidak lagi bisa dipilih untuk menu baru. Menu yang sudah ' +
+                 'memakainya tetap menampilkan namanya.</p>',
+            ya: 'Arsipkan'
+          }).then(function (ok) {
+            if (ok) kirim('arsip', { id: arsip.getAttribute('data-arsip-kat') }, 'Kategori diarsipkan.');
+          });
+        }
+
+        var musnah = e.target.closest('[data-musnah-kat]');
+        if (musnah) {
+          return konfirmasi({
+            judul: 'Hapus kategori "' + musnah.getAttribute('data-nama') + '" permanen?',
+            isi: '<p>Kategori ini belum berisi menu sama sekali, jadi aman dihapus sepenuhnya. ' +
+                 'Barisnya akan hilang dari spreadsheet dan <b>tidak bisa dikembalikan</b>.</p>',
+            ya: 'Hapus permanen', bahaya: true
+          }).then(function (ok) {
+            if (ok) kirim('musnah', { id: musnah.getAttribute('data-musnah-kat'), permanen: true },
+              'Kategori dihapus permanen.');
+          });
+        }
       });
     }
   });
@@ -289,6 +470,27 @@ Router.daftar('menu-form', {
           '<div class="antara mb16"><div><b>Tersedia untuk dipesan</b>' +
             '<div class="kecil redup-tx">Matikan bila bahan sedang habis.</div></div>' +
             '<label class="sakelar"><input type="checkbox" id="m-ada"' + (!m || !m.habis ? ' checked' : '') + '><span></span></label></div>' +
+
+          /* Seluruh blok stok hanya ada bila sakelar kedai menyala. Menampilkan
+             kolom yang tidak berpengaruh apa-apa hanya menimbulkan pertanyaan. */
+          (d.stok_aktif
+            ? '<div class="antara mb16"><div><b>Lacak stok</b>' +
+                '<div class="kecil redup-tx">Stok berkurang otomatis tiap kali dipesan, ' +
+                'dan kembali bila pesanan dibatalkan.</div></div>' +
+                '<label class="sakelar"><input type="checkbox" id="m-lacak"' +
+                  (m && m.lacak_stok ? ' checked' : '') + '><span></span></label></div>' +
+              '<div id="m-stok-blok" class="rata gap16"' + (m && m.lacak_stok ? '' : ' hidden') + '>' +
+                '<div class="grup" style="max-width:170px"><label class="label" for="m-stok">' +
+                  (m ? 'Stok Saat Ini' : 'Stok Awal') + '</label>' +
+                  '<input class="input num" id="m-stok" inputmode="numeric" value="' +
+                    (m ? m.stok : 0) + '"></div>' +
+                '<div class="grup" style="max-width:190px"><label class="label" for="m-stok-min">' +
+                  'Peringatan Bila Tinggal</label>' +
+                  '<input class="input num" id="m-stok-min" inputmode="numeric" value="' +
+                    (m ? m.stok_minimum : 0) + '">' +
+                  '<div class="bantuan">0 = tanpa peringatan</div></div>' +
+              '</div>'
+            : '') +
           '<div class="grup" style="max-width:160px"><label class="label" for="m-urut">Urutan Tampil</label>' +
             '<input class="input num" id="m-urut" inputmode="numeric" value="' + (m ? m.urutan : 99) + '"></div>' +
         '</div></div>' +
@@ -328,6 +530,11 @@ Router.daftar('menu-form', {
             btn.disabled = false; btn.textContent = 'Simpan Menu';
             toast(er.message, 'bad');
           });
+      });
+
+      ctx.on('#m-lacak', 'change', function (e) {
+        var blok = ctx.el.querySelector('#m-stok-blok');
+        if (blok) blok.hidden = !e.target.checked;
       });
 
       ctx.pasang();
@@ -1084,6 +1291,21 @@ Router.daftar('profil', {
                 '<input type="file" accept="image/*" hidden><div data-pratinjau hidden></div></div></div>' +
           '</div></div>' +
 
+          '<div class="panel"><div class="panel-kepala"><h3>Manajemen Stok</h3>' +
+            '<label class="rata gap8"><span class="kecil tebal">Aktifkan</span>' +
+            '<span class="sakelar"><input type="checkbox" id="p-stok"' +
+              (k.stok_aktif ? ' checked' : '') + '><span></span></span></label></div>' +
+            '<div class="panel-isi">' +
+              '<div class="bantuan">Saat aktif, tiap menu bisa diberi sakelar ' +
+              '<b>Lacak stok</b> beserta jumlahnya. Stok berkurang otomatis saat pesanan ' +
+              'masuk antrean, dan kembali bila pesanan dibatalkan atau kedaluwarsa. Menu ' +
+              'yang stoknya nol otomatis ditandai habis dan tidak bisa dipesan.<br><br>' +
+              'Pelacakan dipilih <b>per menu</b> \u2014 kopi yang diracik dari bahan curah ' +
+              'tidak perlu dilacak, kue yang dipanggang sejumlah tertentu perlu. ' +
+              'Saat sakelar ini dimatikan, angka stok tetap tersimpan tetapi tidak ' +
+              'dipakai sama sekali.</div>' +
+          '</div></div>' +
+
           '<div class="panel"><div class="panel-kepala"><h3>Layanan Antar</h3>' +
             '<label class="rata gap8"><span class="kecil tebal">Aktifkan</span>' +
             '<span class="sakelar"><input type="checkbox" id="p-antar"' +
@@ -1162,6 +1384,7 @@ Router.daftar('profil', {
           rekening: ctx.el.querySelector('#p-rek').value.trim(),
           warna: ctx.el.querySelector('#p-hex').value.trim(),
           antar_aktif: ctx.el.querySelector('#p-antar').checked,
+          stok_aktif: ctx.el.querySelector('#p-stok').checked,
           wa_usaha: ctx.el.querySelector('#p-wa').value.trim(),
           antar_info: ctx.el.querySelector('#p-antar-info').value.trim(),
           struk_catatan: ctx.el.querySelector('#p-struk').value.trim(),

@@ -632,6 +632,10 @@ function muatQrisModal(lap, fileId) {
    Hasilnya masuk ke antrean Pesanan Masuk sama seperti pesanan daring, lalu
    dibayar dan diselesaikan dari sana. Tidak ada pembayaran di layar ini.
    ========================================================================== */
+/* Stok menu sebagai angka; menu tanpa pelacakan dianggap tak terbatas. */
+function angka0(v) { var n = parseInt(v, 10); return isNaN(n) ? 0 : n; }
+function angkaStok(m) { return m && m.lacak_stok ? angka0(m.stok) : Infinity; }
+
 var POS = {
   items: [],          // { menu_id, nama, harga, jumlah }
   pelanggan: null,
@@ -661,14 +665,28 @@ var POS = {
     } catch (e) {}
   },
   tambah: function (m) {
-    var ada = this.items.filter(function (i) { return i.menu_id === m.id; })[0];
+    var ada = this.items.filter(function (i) { return i.menu_id === m.id; })[0],
+        sudah = ada ? ada.jumlah : 0;
+    /* Server tetap yang menegakkan batas stok — ini hanya mencegah kasir
+       menyusun pesanan yang sudah pasti ditolak nanti, saat pelanggan sudah
+       menunggu di depan konter. Batasnya dibaca dari menu yang sama yang
+       dipakai menggambar petak, jadi angkanya selalu sinkron dengan layar. */
+    if (m.lacak_stok && sudah >= angkaStok(m)) {
+      toast('Stok "' + m.nama + '" tinggal ' + angkaStok(m) + '.', 'bad');
+      return;
+    }
     if (ada) ada.jumlah++;
-    else this.items.push({ menu_id: m.id, nama: m.nama, harga: m.harga, jumlah: 1 });
+    else this.items.push({ menu_id: m.id, nama: m.nama, harga: m.harga, jumlah: 1,
+                           lacak_stok: true, stok: angkaStok(m) });
     this.simpan();
   },
   ubah: function (idx, d) {
     var i = this.items[idx];
     if (!i) return;
+    if (d > 0 && i.lacak_stok && i.jumlah >= angka0(i.stok)) {
+      toast('Stok "' + i.nama + '" tinggal ' + angka0(i.stok) + '.', 'bad');
+      return;
+    }
     i.jumlah += d;
     if (i.jumlah <= 0) this.items.splice(idx, 1);
     this.simpan();
@@ -819,7 +837,15 @@ Router.daftar('pos', {
               : '') +
             '<div class="antara"><span class="pn">' + esc(m.nama) + '</span>' +
             (m.habis ? '<span class="lencana l-bad">Habis</span>' : (n ? '<span class="petak-jml">' + n + '</span>' : '')) +
-            '</div><span class="ph">' + rp(m.harga) + '</span></button>';
+            '</div><span class="ph">' + rp(m.harga) +
+            /* Kasir melihat sisanya di petak, bukan baru tahu saat pesanan
+               ditolak. Yang sudah masuk keranjang ikut dikurangi, supaya
+               angkanya adalah sisa yang benar-benar masih bisa diambil. */
+            (m.lacak_stok && !m.habis
+              ? '<span class="petak-stok' + ((m.stok - n) <= 3 ? ' tipis' : '') + '">sisa ' +
+                Math.max(0, m.stok - n) + '</span>'
+              : '') +
+            '</span></button>';
         }).join('') : kosong('search', 'Menu tidak ditemukan');
 
         // Foto yang sudah pernah dimuat dipasang dari cache tanpa panggilan

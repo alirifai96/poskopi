@@ -267,6 +267,10 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 .tabel tbody td { padding: 12px 14px; border-bottom: 1px solid var(--sand); vertical-align: middle; }
 .tabel tbody tr:hover { background: var(--cream); }
+/* .redup dipakai di luar tabel juga (baris kategori), jadi didefinisikan
+   umum — sebelumnya hanya berlaku di dalam <tbody>, dan pemakaian di
+   tempat lain diam-diam tidak berefek. */
+.redup { opacity: .6; }
 .tabel tbody tr.redup { opacity: .6; }
 .tabel .aksi-sel { white-space: nowrap; text-align: right; }
 .tabel .num { text-align: right; }
@@ -870,3 +874,25 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 .radio-kartu.mati-klaim { opacity: .5; cursor: not-allowed; }
 .radio-kartu.mati-klaim:hover { border-color: var(--sand); }
 .radio-kartu.mati-klaim .radio-ket { color: var(--bad-tx); }
+
+/* ── Kelola kategori & tombol hapus permanen ─────────────────────────────── */
+.kat-baris {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--oat);
+}
+.kat-baris:last-child { border-bottom: none; }
+/* min-width:0 + anywhere: nama kategori panjang membungkus, bukan mendorong
+   tombol aksinya keluar dari modal. */
+.kat-nama { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ikon-bahaya { color: var(--bad-tx); }
+.ikon-bahaya:hover { background: var(--bad-bg); color: var(--bad-tx); }
+/* Tombol yang tidak tersedia tetap menempati ruangnya, supaya kolom aksi
+   tidak bergeser antarbaris. Alasannya ada di atribut title. */
+.ikon-btn.mati { opacity: .28; cursor: not-allowed; pointer-events: auto; }
+
+/* ── Sisa stok di petak Kasir Cepat ──────────────────────────────────────── */
+.petak-stok {
+  display: block; font-size: 11px; font-weight: 600;
+  color: var(--driftwood); margin-top: 2px;
+}
+.petak-stok.tipis { color: var(--bad-tx); }

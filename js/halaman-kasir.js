@@ -1304,11 +1304,30 @@ function modalStruk(pesananId) {
 
 function isiModalStruk(lap, d) {
   var o = d.pesanan,
-      pratinjau = barisStrukLengkap(d).map(esc).join('\n'),
+      kertas = kertasStruk(),
       bisaBt = adaBluetooth();
 
+  function gambarPratinjau() {
+    var kotak = lap.querySelector('.struk-pratinjau');
+    if (!kotak) return;
+    var k = kertasStruk();
+    kotak.classList.toggle('kolom-48', k.kolom === 48);
+    kotak.querySelector('pre').textContent = barisStrukLengkap(d, k.kolom).join('\n');
+  }
+
   lap.querySelector('.modal-isi').innerHTML =
-    '<div class="struk-pratinjau"><pre>' + pratinjau + '</pre></div>' +
+    /* Pemilih kertas ada di sini, bukan di pengaturan kedai: printer menempel
+       pada perangkat kasir, dan satu kedai bisa punya dua mesin berbeda. */
+    '<div class="antara mb8"><span class="kecil tebal">Ukuran kertas</span>' +
+      '<select class="pilih" id="st-kertas" style="max-width:190px">' +
+        Object.keys(PROFIL_KERTAS).map(function (mm) {
+          return '<option value="' + mm + '"' +
+            (kertas.kertas === PROFIL_KERTAS[mm].kertas ? ' selected' : '') + '>' +
+            esc(PROFIL_KERTAS[mm].label) + '</option>';
+        }).join('') +
+      '</select></div>' +
+    '<div class="struk-pratinjau' + (kertas.kolom === 48 ? ' kolom-48' : '') + '">' +
+      '<pre>' + esc(barisStrukLengkap(d, kertas.kolom).join('\n')) + '</pre></div>' +
     (bisaBt
       ? ''
       : '<div class="bantuan mt8">' + ikon('info', 13) +
@@ -1323,7 +1342,13 @@ function isiModalStruk(lap, d) {
       '<button class="btn btn-hantu" id="st-salin">' + ikon('copy', 18) + ' Salin</button>' +
     '</div>';
 
-  lap.querySelector('#st-cetak').addEventListener('click', function () { cetakDialog(d); });
+  lap.querySelector('#st-kertas').addEventListener('change', function (e) {
+    setKertasStruk(e.target.value);
+    gambarPratinjau();
+    toast('Kertas ' + PROFIL_KERTAS[e.target.value].label + ' dipakai di perangkat ini.', 'ok');
+  });
+
+  lap.querySelector('#st-cetak').addEventListener('click', function () { cetakStruk(d); });
   lap.querySelector('#st-salin').addEventListener('click', function () { salin(strukTeks(d)); });
 
   var bWa = lap.querySelector('#st-wa');

@@ -618,7 +618,40 @@ function tautanWa(noHp, pesan) {
    Karena itu dialog cetak selalu disediakan sebagai jalur yang pasti jalan.
    ========================================================================== */
 
-var LEBAR_STRUK = 32;              // karakter per baris untuk kertas 58mm
+/* --------------------------------------------------------------------------
+   Profil kertas
+   --------------------------------------------------------------------------
+   Lebar KERTAS tidak sama dengan lebar CETAK. Kepala cetak printer termal
+   hanya menjangkau sebagian lebar gulungan:
+
+     kertas 58 mm -> 384 titik @203dpi = 48,0 mm tercetak = 32 karakter
+     kertas 80 mm -> 576 titik @203dpi = 72,1 mm tercetak = 48 karakter
+
+   Angka 48/72 inilah yang dipakai menghitung ukuran font, bukan 58/80.
+   Memakai lebar kertas akan membuat baris meluber dan terpotong di tepi.
+
+   Profilnya disimpan per PERANGKAT, bukan per kedai: printer menempel pada
+   perangkat kasir, dan satu kedai bisa punya dua mesin dengan kertas berbeda.
+   -------------------------------------------------------------------------- */
+var PROFIL_KERTAS = {
+  '58': { kertas: 58, cetak: 48, kolom: 32, label: '58 mm (kecil)' },
+  '80': { kertas: 80, cetak: 72, kolom: 48, label: '80 mm (lebar)' }
+};
+var KUNCI_KERTAS = 'poskopi_kertas';
+
+function kertasStruk() {
+  var v;
+  try { v = localStorage.getItem(KUNCI_KERTAS); } catch (e) {}
+  return PROFIL_KERTAS[v] || PROFIL_KERTAS['58'];
+}
+
+function setKertasStruk(mm) {
+  try { localStorage.setItem(KUNCI_KERTAS, String(mm)); } catch (e) {}
+}
+
+/** Jumlah karakter per baris untuk kertas yang sedang dipilih. */
+function lebarStruk() { return kertasStruk().kolom; }
+
 
 /** Dukungan Web Bluetooth ada di peramban ini? */
 function adaBluetooth() {
@@ -633,7 +666,7 @@ function potong_(t, n) {
 
 /** Satu baris: label di kiri, nilai rata kanan. */
 function barisStruk(kiri, kanan, lebar) {
-  lebar = lebar || LEBAR_STRUK;
+  lebar = lebar || lebarStruk();
   kiri = String(kiri); kanan = String(kanan);
   var ruang = lebar - kiri.length - kanan.length;
   if (ruang < 1) {
@@ -644,14 +677,14 @@ function barisStruk(kiri, kanan, lebar) {
 }
 
 function tengahStruk(t, lebar) {
-  lebar = lebar || LEBAR_STRUK;
+  lebar = lebar || lebarStruk();
   t = potong_(t, lebar);
   var kiri = Math.max(0, Math.floor((lebar - t.length) / 2));
   return Array(kiri + 1).join(' ') + t;
 }
 
 function garisStruk(ch, lebar) {
-  return Array((lebar || LEBAR_STRUK) + 1).join(ch || '-');
+  return Array((lebar || lebarStruk()) + 1).join(ch || '-');
 }
 
 var NAMA_METODE = { TUNAI: 'Tunai', TRANSFER: 'Transfer', QRIS: 'QRIS' };
@@ -660,56 +693,60 @@ var NAMA_METODE = { TUNAI: 'Tunai', TRANSFER: 'Transfer', QRIS: 'QRIS' };
  * Susun struk menjadi baris-baris teks polos.
  * Dipakai ketiga jalur keluar, jadi isinya dijamin identik.
  */
-function barisStrukLengkap(d) {
-  var k = d.kedai, o = d.pesanan, b = [];
+function barisStrukLengkap(d, lebar) {
+  /* Dibaca sekali lalu diteruskan: memanggil lebarStruk() di belasan tempat
+     membuka peluang satu di antaranya terlewat saat profil kertas berubah,
+     dan hasilnya struk dengan garis 32 karakter tapi kolom harga 48. */
+  var L = lebar || lebarStruk(),
+      k = d.kedai, o = d.pesanan, b = [];
 
-  b.push(tengahStruk(k.nama.toUpperCase()));
+  b.push(tengahStruk(k.nama.toUpperCase(), L));
   // Alamat dipecah per kata, bukan dipotong di tengah kata.
-  if (k.alamat) pecahBaris_(k.alamat, LEBAR_STRUK).forEach(function (x) { b.push(tengahStruk(x)); });
-  if (k.kota) b.push(tengahStruk(k.kota));
-  if (k.no_hp) b.push(tengahStruk(k.no_hp));
-  b.push(garisStruk('='));
+  if (k.alamat) pecahBaris_(k.alamat, L).forEach(function (x) { b.push(tengahStruk(x, L)); });
+  if (k.kota) b.push(tengahStruk(k.kota, L));
+  if (k.no_hp) b.push(tengahStruk(k.no_hp, L));
+  b.push(garisStruk('=', L));
 
-  b.push(barisStruk('No', o.no_pesanan));
-  b.push(barisStruk('Tanggal', String(o.tgl).slice(0, 16)));
-  b.push(barisStruk('Kasir', potong_(o.kasir, 20)));
-  if (o.pelanggan) b.push(barisStruk('Pelanggan', potong_(o.pelanggan, 18)));
-  b.push(garisStruk('-'));
+  b.push(barisStruk('No', o.no_pesanan, L));
+  b.push(barisStruk('Tanggal', String(o.tgl).slice(0, 16), L));
+  b.push(barisStruk('Kasir', potong_(o.kasir, L - 8), L));
+  if (o.pelanggan) b.push(barisStruk('Pelanggan', potong_(o.pelanggan, L - 12), L));
+  b.push(garisStruk('-', L));
 
   d.items.forEach(function (i) {
-    b.push(potong_(i.nama, LEBAR_STRUK));
+    b.push(potong_(i.nama, L));
     b.push(barisStruk('  ' + i.jumlah + ' x ' + rp(i.harga),
-                      i.gratis ? 'GRATIS' : rp(i.subtotal)));
+                      i.gratis ? 'GRATIS' : rp(i.subtotal), L));
   });
 
-  b.push(garisStruk('-'));
-  b.push(barisStruk('Subtotal', rp(o.subtotal)));
-  if (o.nilai_promo > 0) b.push(barisStruk('Promo', '-' + rp(o.nilai_promo)));
-  if (o.diskon > 0) b.push(barisStruk('Diskon', '-' + rp(o.diskon)));
-  b.push(barisStruk('TOTAL', rp(o.total)));
+  b.push(garisStruk('-', L));
+  b.push(barisStruk('Subtotal', rp(o.subtotal), L));
+  if (o.nilai_promo > 0) b.push(barisStruk('Promo', '-' + rp(o.nilai_promo), L));
+  if (o.diskon > 0) b.push(barisStruk('Diskon', '-' + rp(o.diskon), L));
+  b.push(barisStruk('TOTAL', rp(o.total), L));
 
   if (o.metode) {
-    b.push(garisStruk('-'));
-    b.push(barisStruk('Bayar', NAMA_METODE[o.metode] || o.metode));
+    b.push(garisStruk('-', L));
+    b.push(barisStruk('Bayar', NAMA_METODE[o.metode] || o.metode, L));
     if (o.metode === 'TUNAI' && o.uang > 0) {
-      b.push(barisStruk('Tunai', rp(o.uang)));
-      b.push(barisStruk('Kembali', rp(o.kembalian)));
+      b.push(barisStruk('Tunai', rp(o.uang), L));
+      b.push(barisStruk('Kembali', rp(o.kembalian), L));
     }
   }
 
   if (o.antar && o.alamat_antar) {
-    b.push(garisStruk('-'));
+    b.push(garisStruk('-', L));
     b.push('ANTAR KE:');
-    pecahBaris_(o.alamat_antar, LEBAR_STRUK).forEach(function (x) { b.push(x); });
+    pecahBaris_(o.alamat_antar, L).forEach(function (x) { b.push(x); });
   }
   if (o.catatan) {
-    b.push(garisStruk('-'));
+    b.push(garisStruk('-', L));
     b.push('Catatan:');
-    pecahBaris_(o.catatan, LEBAR_STRUK).forEach(function (x) { b.push(x); });
+    pecahBaris_(o.catatan, L).forEach(function (x) { b.push(x); });
   }
 
-  b.push(garisStruk('='));
-  pecahBaris_(k.catatan, LEBAR_STRUK).forEach(function (x) { b.push(tengahStruk(x)); });
+  b.push(garisStruk('=', L));
+  pecahBaris_(k.catatan, L).forEach(function (x) { b.push(tengahStruk(x, L)); });
 
   return b;
 }
@@ -728,7 +765,10 @@ function pecahBaris_(teks, lebar) {
 
 /** Struk sebagai satu blok teks, untuk WhatsApp dan salin. */
 function strukTeks(d) {
-  return '```\n' + barisStrukLengkap(d).join('\n') + '\n```';
+  /* Sengaja dipatok 32 kolom, bukan mengikuti profil kertas: teks ini
+     dibaca di WhatsApp pada layar HP, bukan dicetak. Blok 48 kolom akan
+     dibungkus ulang oleh WhatsApp dan justru berantakan. */
+  return '```\n' + barisStrukLengkap(d, 32).join('\n') + '\n```';
 }
 
 /* ---------- Jalur 1: printer termal Bluetooth (ESC/POS) ---------- */
@@ -824,7 +864,9 @@ function siapkanPrinter() {
  * dan hasilnya tercetak terpotong.
  */
 function cetakBluetooth(d) {
-  var data = bytesEscPos(barisStrukLengkap(d));
+  // Kolom mengikuti profil kertas yang sama dengan jalur cetak peramban,
+  // supaya hasil kedua jalur identik.
+  var data = bytesEscPos(barisStrukLengkap(d, kertasStruk().kolom));
   return siapkanPrinter().then(function (ket) {
     var ukuran = 180,
         tulis = ket.properties.writeWithoutResponse
@@ -848,28 +890,140 @@ function cetakBluetooth(d) {
  * termasuk iPhone, dan bekerja dengan printer Bluetooth yang sudah terpasang
  * sebagai printer sistem.
  */
-function cetakDialog(d) {
-  var isi = barisStrukLengkap(d).map(esc).join('\n');
-  var w = window.open('', '_blank', 'width=380,height=640');
-  if (!w) { toast('Peramban memblokir jendela cetak.', 'bad'); return; }
+/* ---------- Jalur 2: dialog cetak peramban (dan Simpan sebagai PDF) ----------
 
-  w.document.write(
-    '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-    '<title>Struk ' + esc(d.pesanan.no_pesanan) + '</title><style>' +
-    '@page { size: 58mm auto; margin: 0 }' +
-    'body { margin: 0; padding: 4mm 3mm; }' +
-    'pre { font-family: "Courier New", monospace; font-size: 11px; line-height: 1.35;' +
-    '      white-space: pre; margin: 0; }' +
-    '@media print { .no-print { display: none } }' +
-    '.no-print { text-align: center; padding: 12px; font-family: sans-serif }' +
-    '</style></head><body>' +
-    '<div class="no-print"><button onclick="window.print()" ' +
-      'style="padding:10px 18px;font-size:15px">Cetak</button></div>' +
-    '<pre>' + isi + '</pre></body></html>'
-  );
-  w.document.close();
-  // Sebagian peramban HP perlu jeda sebelum dialog cetak bisa dibuka.
-  setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 400);
+   Dua hal yang menentukan apakah hasilnya pas dengan kertas:
+
+   1. @page size HARUS sebesar kertas, dengan margin 0. Tanpa itu peramban
+      memakai A4 dan struk tercetak kecil di pojok dengan margin raksasa.
+   2. Ukuran font HARUS dihitung dari lebar CETAK, bukan ditebak. Versi
+      sebelumnya memakai Courier New 11px: 32 karakter x 0,6em x 11px = 211px
+      = 55,9 mm, ditambah padding 6 mm menjadi 61,9 mm pada kertas 58 mm.
+      Barisnya meluber dan terpotong di tepi kanan.
+
+   Ukurannya diukur, bukan dihitung dari rasio font yang diasumsikan: kalau
+   font yang diminta tidak terpasang, peramban mengganti dengan monospace lain
+   yang rasio lebarnya berbeda, dan seluruh perhitungan meleset diam-diam.
+   -------------------------------------------------------------------------- */
+
+var ID_WADAH_CETAK = 'cetak-wadah';
+var MM_KE_PX = 96 / 25.4;              // 1mm dalam piksel CSS
+
+/** Elemen penampung struk, dibuat sekali lalu dipakai ulang. */
+function wadahCetak_() {
+  var el = document.getElementById(ID_WADAH_CETAK);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = ID_WADAH_CETAK;
+    el.innerHTML = '<pre></pre>';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+/**
+ * Ukuran font agar tepat `kolom` karakter memenuhi `lebarMm`.
+ *
+ * Diukur pada elemen yang benar-benar dirender dengan tumpukan font yang sama,
+ * sehingga penggantian font oleh peramban ikut terhitung.
+ */
+function ukuranFontStruk_(pre, kolom, lebarMm) {
+  var contoh = document.createElement('span');
+  contoh.textContent = Array(kolom + 1).join('M');
+  contoh.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-size:100px';
+  pre.appendChild(contoh);
+  var lebar100 = contoh.getBoundingClientRect().width;
+  pre.removeChild(contoh);
+  if (!lebar100) return 9;                       // pengukuran gagal: nilai aman
+  /* Dibulatkan ke bawah 2 desimal. Membulatkan ke atas berisiko melebihi
+     lebar cetak sepersekian milimeter, dan kolom terakhir terpotong. */
+  return Math.floor((100 * lebarMm * MM_KE_PX / lebar100) * 100) / 100;
+}
+
+/* Ruang di atas dan di bawah isi struk. Yang bawah lebih lega karena printer
+   termal perlu memajukan kertas beberapa milimeter sebelum pemotong bekerja —
+   tanpa itu baris terakhir terpotong separuh. */
+var ATAS_STRUK_MM = 3, BAWAH_STRUK_MM = 6;
+
+/**
+ * Aturan cetak untuk profil kertas yang sedang dipilih.
+ *
+ * tinggiMm WAJIB berupa angka. "size: 58mm auto" tampak masuk akal tetapi
+ * BUKAN CSS yang sah — panjang tidak boleh dicampur dengan auto — sehingga
+ * seluruh deklarasi dibuang tanpa pesan apa pun dan peramban kembali ke
+ * ukuran bawaannya (Letter/A4). Struk lalu tercetak kecil di pojok kertas
+ * besar. Karena itu tingginya diukur dari isinya dan ditulis apa adanya.
+ */
+function gayaCetak_(kertas, fontPx, tinggiMm) {
+  var tepi = (kertas.kertas - kertas.cetak) / 2;
+  return '@media print {' +
+    '@page { size: ' + kertas.kertas + 'mm ' + tinggiMm + 'mm; margin: 0; }' +
+    'html, body { margin:0 !important; padding:0 !important; background:#fff !important; }' +
+    /* Seluruh aplikasi disembunyikan, hanya wadah struk yang tersisa. Lebih
+       andal daripada jendela popup: tidak bisa diblokir, dan berjalan di
+       Safari iOS tempat popup cetak sering gagal. */
+    'body > * { display: none !important; }' +
+    '#' + ID_WADAH_CETAK + ' {' +
+      'display:block !important; position:static !important;' +
+      'left:auto !important; top:auto !important;' +
+      'width:' + kertas.kertas + 'mm; box-sizing:border-box;' +
+      'padding:' + ATAS_STRUK_MM + 'mm ' + tepi + 'mm ' + BAWAH_STRUK_MM + 'mm; margin:0;' +
+    '}' +
+    '#' + ID_WADAH_CETAK + ' pre {' +
+      'margin:0; white-space:pre; color:#000; width:' + kertas.cetak + 'mm;' +
+      'font-family:"Courier New",Courier,"DejaVu Sans Mono",monospace;' +
+      'font-size:' + fontPx + 'px; line-height:1.28; letter-spacing:0;' +
+      'font-variant-ligatures:none; -webkit-font-smoothing:none;' +
+    '}' +
+  '}';
+}
+
+/**
+ * Cetak struk lewat dialog peramban. Jalur yang sama dipakai untuk
+ * "Simpan sebagai PDF" — tinggi halaman auto membuat strukk menjadi satu
+ * halaman panjang tanpa potongan di tengah.
+ */
+function cetakStruk(d) {
+  var kertas = kertasStruk(),
+      el = wadahCetak_(),
+      pre = el.querySelector('pre');
+
+  pre.textContent = barisStrukLengkap(d, kertas.kolom).join('\n');
+  /* Ditempatkan di luar layar, BUKAN display:none: elemen tersembunyi tidak
+     punya ukuran, sehingga tidak bisa diukur. */
+  el.style.cssText = 'position:fixed;left:-10000px;top:0;';
+  pre.style.cssText = 'margin:0;white-space:pre;' +
+    'font-family:"Courier New",Courier,"DejaVu Sans Mono",monospace;';
+
+  function jalankan() {
+    var fs = ukuranFontStruk_(pre, kertas.kolom, kertas.cetak);
+
+    /* Gaya finalnya dipasang dulu pada elemen yang sedang dirender, supaya
+       tinggi yang diukur adalah tinggi yang nanti benar-benar tercetak. */
+    pre.style.width = kertas.cetak + 'mm';
+    pre.style.fontSize = fs + 'px';
+    pre.style.lineHeight = '1.28';
+    var tinggiIsiMm = pre.getBoundingClientRect().height / MM_KE_PX,
+        tinggiMm = Math.ceil(tinggiIsiMm + ATAS_STRUK_MM + BAWAH_STRUK_MM);
+    if (!(tinggiMm > 0) || !isFinite(tinggiMm)) tinggiMm = 297;   // pengukuran gagal
+
+    var gaya = document.getElementById('gaya-cetak');
+    if (!gaya) {
+      gaya = document.createElement('style');
+      gaya.id = 'gaya-cetak';
+      document.head.appendChild(gaya);
+    }
+    gaya.textContent = gayaCetak_(kertas, fs, tinggiMm);
+    try { window.print(); } catch (e) { toast('Dialog cetak tidak bisa dibuka.', 'bad'); }
+  }
+
+  /* Pengukuran sebelum font siap akan memakai font pengganti sementara dan
+     menghasilkan ukuran yang salah. */
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+    document.fonts.ready.then(jalankan, jalankan);
+  } else {
+    setTimeout(jalankan, 50);
+  }
 }
 
 /* ==========================================================================

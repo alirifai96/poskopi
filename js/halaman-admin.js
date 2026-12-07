@@ -17,9 +17,19 @@ Router.daftar('sysdasbor', {
     return Q('admin.dasbor', {}).then(function (d) {
       if (ctx.basi()) return;
 
+      /* Masa Coba dan Terkunci ikut ditampilkan karena keduanya status yang
+         paling menentukan tindakan: yang satu akan segera jatuh tempo, yang
+         satu lagi sudah berhenti bisa bertransaksi. Sebelumnya keduanya
+         terhitung "Aktif", sehingga layar ini terlihat sehat justru ketika
+         ada kedai yang perlu dihubungi. */
+      var terkunci = d.hitung.READONLY || 0;
       var html = '<div class="stat-grid">' +
+        kartuStat('Masa Coba', d.hitung.TRIAL || 0) +
         kartuStat('Kedai Aktif', d.hitung.AKTIF || 0) +
         kartuStat('Masa Tenggang', d.hitung.TENGGANG || 0) +
+        '<div class="stat' + (terkunci > 0 ? ' sorot' : '') + '">' +
+          '<div class="stat-label">Terkunci</div>' +
+          '<div class="stat-nilai num">' + terkunci + '</div></div>' +
         '<div class="stat' + ((d.hitung.DITANGGUHKAN || 0) > 0 ? ' sorot' : '') + '">' +
           '<div class="stat-label">Ditangguhkan</div>' +
           '<div class="stat-nilai num">' + (d.hitung.DITANGGUHKAN || 0) + '</div></div>' +
@@ -106,7 +116,7 @@ Router.daftar('syskedai', {
           '<div class="cari-bungkus">' + ikon('search', 18) +
             '<input class="input" id="f-cari" placeholder="Cari nama kedai, kota, atau kode" value="' + esc(ctx.st.cari || '') + '"></div>' +
           '<select class="pilih" id="f-status"><option value="">Semua Status</option>' +
-            ['AKTIF', 'TENGGANG', 'DITANGGUHKAN', 'NONAKTIF'].map(function (s) {
+            ['TRIAL', 'AKTIF', 'TENGGANG', 'READONLY', 'DITANGGUHKAN', 'NONAKTIF'].map(function (s) {
               return '<option value="' + s + '"' + (fStatus === s ? ' selected' : '') + '>' + labelStatus(s) + '</option>';
             }).join('') + '</select>' +
         '</div>' +
@@ -115,14 +125,19 @@ Router.daftar('syskedai', {
           '<thead><tr><th>Kode</th><th>Nama Kedai</th><th>Kota</th><th>Pemilik</th>' +
           '<th>Paket</th><th>Status</th><th>Jatuh Tempo</th><th>Kasir</th><th></th></tr></thead><tbody>' +
           (baris.length ? baris.map(function (k) {
-            return '<tr' + (k.status === 'DITANGGUHKAN' || k.status === 'NONAKTIF' ? ' class="redup"' : '') + '>' +
+            return '<tr' + (k.status === 'DITANGGUHKAN' || k.status === 'NONAKTIF' || k.status === 'READONLY' ? ' class="redup"' : '') + '>' +
               '<td class="mono">' + esc(k.id) + '</td>' +
               '<td><b>' + esc(k.nama) + '</b><div class="kecil redup-tx mono">' + esc(k.slug) + '</div></td>' +
               '<td>' + esc(k.kota) + '</td>' +
               '<td>' + esc(k.pemilik) + '<div class="kecil redup-tx">' + esc(k.email) + '</div></td>' +
-              '<td>' + esc(k.paket) + '<div class="kecil redup-tx num">' + rp(k.harga) + '</div></td>' +
-              '<td>' + lencana(k.status) + '</td>' +
-              '<td class="kecil">' + esc(tgl(k.jatuh_tempo)) + '</td>' +
+              '<td>' + esc(k.paket) + '<div class="kecil redup-tx num">' + rp(k.harga) +
+                (k.harga && k.harga !== k.harga_per_bulan ? ' <span class="redup-tx">(' + rp(k.harga_per_bulan) + '/bln)</span>' : '') +
+                '</div></td>' +
+              '<td>' + lencana(k.status) +
+                (k.status !== k.tersimpan ? '<div class="kecil redup-tx">tersimpan: ' + esc(labelStatus(k.tersimpan)) + '</div>' : '') +
+                '</td>' +
+              '<td class="kecil">' + esc(tgl(k.jatuh_tempo)) +
+                '<div class="kecil redup-tx">' + (k.sisa_hari >= 0 ? 'sisa ' + k.sisa_hari + ' hari' : 'lewat ' + (-k.sisa_hari) + ' hari') + '</div></td>' +
               '<td class="num">' + esc(k.kasir) + '</td>' +
               '<td class="aksi-sel">' +
                 '<button class="ikon-btn" data-aksi="detail" data-id="' + esc(k.id) + '" title="Detail">' + ikon('eye', 18) + '</button>' +
@@ -424,17 +439,27 @@ function modalKedaiSiap(r) {
   });
 }
 
+/* Baris ketentuan: nilainya kalimat, bukan angka, jadi tidak memakai
+   barisStat yang merata-kanankan angka tabular. */
+function barisKetentuan(label, nilai) {
+  return '<div class="ket-baris"><span class="ket-label">' + esc(label) + '</span>' +
+    '<span class="ket-nilai">' + esc(nilai) + '</span></div>';
+}
+
 /* ==========================================================================
    PAKET LANGGANAN
    ========================================================================== */
 Router.daftar('syspaket', {
   judul: 'Paket Langganan',
   peran: SA,
-  muat: function () { return [['admin.paket.list', {}]]; },
+  /* Dua aksi di muat() digabung frontend jadi satu permintaan batch, jadi
+     ketentuan ikut terbaca tanpa perjalanan jaringan tambahan. */
+  muat: function () { return [['admin.paket.list', {}], ['admin.ketentuan', {}]]; },
 
   render: function (ctx) {
-    return Q('admin.paket.list', {}).then(function (d) {
+    return Promise.all([Q('admin.paket.list', {}), Q('admin.ketentuan', {})]).then(function (h) {
       if (ctx.basi()) return;
+      var d = h[0], aturan = h[1];
 
       ctx.el.innerHTML = '<div class="antara halaman-judul"><h2>Paket Langganan</h2>' +
         '<button class="btn btn-utama" data-aksi="tambah">' + ikon('plus', 18) + ' Tambah Paket</button></div>' +
@@ -444,7 +469,12 @@ Router.daftar('syspaket', {
             '<div class="antara mb8"><div class="serif" style="font-size:19px">' + esc(p.nama) + '</div>' +
               lencana(p.status) + '</div>' +
             '<div class="stat-nilai num">' + rp(p.harga) + '</div>' +
-            '<div class="kecil redup-tx mb16">per ' + p.durasi + ' bulan</div>' +
+            '<div class="kecil redup-tx mb16">per ' + p.durasi + ' bulan' +
+              /* Setara-bulanan ditampilkan hanya untuk paket berdurasi lebih
+                 dari sebulan. Tanpa ini, paket Tahunan Rp 360.000 berdiri di
+                 samping Bulanan Rp 45.000 dan terbaca delapan kali lebih
+                 mahal, padahal justru lebih murah per bulannya. */
+              (p.durasi > 1 ? ' \u00b7 setara ' + rp(p.per_bulan) + '/bulan' : '') + '</div>' +
             barisStat('Batas Kasir', p.batas_kasir + ' akun') +
             barisStat('Dipakai', p.dipakai + ' kedai') +
             (p.deskripsi ? '<div class="kecil redup-tx mt8">' + esc(p.deskripsi) + '</div>' : '') +
@@ -459,7 +489,19 @@ Router.daftar('syspaket', {
         (!d.length ? kosong('package', 'Belum ada paket langganan',
           'Buat paket agar bisa mendaftarkan kedai.') : '') +
 
-        '<div class="spanduk spanduk-info mt24">' + ikon('info', 18) +
+        /* Ketentuan yang tidak tersimpan sebagai paket — lama masa coba,
+           tenggang, dan apa yang terjadi setelah jatuh tempo — ditulis di
+           sini supaya super admin tidak perlu menebaknya dari perilaku
+           aplikasi atau membuka kode. */
+        '<div class="kartu kartu-pad mt24">' +
+          '<div class="tebal mb8">Ketentuan yang berlaku</div>' +
+          barisKetentuan('Masa coba kedai baru', aturan.trial_hari + ' hari, fitur lengkap') +
+          barisKetentuan('Masa tenggang setelah jatuh tempo', aturan.tenggang_hari + ' hari') +
+          barisKetentuan('Setelah masa aktif habis', 'Kedai jadi terkunci — data lama tetap terlihat, transaksi baru berhenti') +
+          barisKetentuan('Membuka kembali', 'Otomatis begitu pembayaran disetujui di halaman Verifikasi') +
+        '</div>' +
+
+        '<div class="spanduk spanduk-info mt16">' + ikon('info', 18) +
           '<div class="spanduk-isi">Mengubah harga paket <b>tidak</b> mengubah tagihan yang sudah diterbitkan. ' +
           'Paket yang sedang dipakai kedai aktif sebaiknya dinonaktifkan, bukan dihapus.</div></div>';
 

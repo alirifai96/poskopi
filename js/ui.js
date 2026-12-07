@@ -64,14 +64,20 @@ var KELAS_STATUS = {
   BELUM_BAYAR: 'l-wait', TENGGANG: 'l-wait',
   DIPROSES: 'l-go',
   HABIS: 'l-bad', DIBATALKAN: 'l-bad', DITOLAK: 'l-bad', DITANGGUHKAN: 'l-bad',
+  /* READONLY tidak pernah tersimpan di sheet — ia dihitung dari tanggal
+     jatuh tempo. Warnanya disamakan dengan DITANGGUHKAN karena akibatnya
+     bagi kedai sama: transaksi baru berhenti. Labelnya yang membedakan. */
+  READONLY: 'l-bad',
+  TRIAL: 'l-go',
   KEDALUWARSA: 'l-netral',
-  NONAKTIF: '', KEDALUWARSA: ''
+  NONAKTIF: ''
 };
 var TEKS_STATUS = {
   MENUNGGU_VERIFIKASI: 'Menunggu Verifikasi', BELUM_BAYAR: 'Belum Bayar',
   TERVERIFIKASI: 'Terverifikasi', DITANGGUHKAN: 'Ditangguhkan',
   DIBATALKAN: 'Dibatalkan', KEDALUWARSA: 'Kedaluwarsa', DIPROSES: 'Diproses', SELESAI: 'Selesai',
   BARU: 'Baru', AKTIF: 'Aktif', NONAKTIF: 'Nonaktif', TENGGANG: 'Masa Tenggang',
+  TRIAL: 'Masa Coba', READONLY: 'Terkunci',
   TERSEDIA: 'Tersedia', HABIS: 'Habis', LUNAS: 'Lunas', DITOLAK: 'Ditolak',
   MENUNGGU: 'Menunggu', DISETUJUI: 'Disetujui', TUNAI: 'Tunai',
   TRANSFER: 'Transfer', QRIS: 'QRIS', ONLINE: 'Online', KONTER: 'Konter',

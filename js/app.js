@@ -64,7 +64,7 @@ var Shell = {
       '<aside class="sisi">' +
         '<div class="sisi-logo"><div class="nm">' +
           '<img class="sisi-tanda" src="logo-tanda.png" width="26" height="26" alt="">' +
-          '<span class="kata">ALORA</span></div>' +
+          '<span>ALORA</span></div>' +
           '<div class="sub">' + esc(namaKedai) + '</div></div>' +
         '<nav class="sisi-nav" id="nav-sisi">' + this.itemNav(b) + '</nav>' +
         '<div class="sisi-kaki">' +

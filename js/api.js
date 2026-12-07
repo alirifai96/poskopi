@@ -277,31 +277,107 @@ function T(a, p, o) { return API.panggil(a, p, o); }
 /* ==========================================================================
    SESI
    ========================================================================== */
+/* --------------------------------------------------------------------------
+   Penyimpanan sesi
+   --------------------------------------------------------------------------
+   Sebelumnya token disimpan di sessionStorage, yang DIHAPUS peramban begitu
+   tab ditutup — kasir harus masuk lagi setiap kali aplikasi ditutup atau HP
+   merestart perambannya di tengah jam sibuk. Sekarang token disimpan di
+   localStorage supaya bertahan.
+
+   SUPERADMIN dikecualikan dan tetap di sessionStorage. Akun itu menjangkau
+   SEMUA kedai, bukan satu konter, dan tidak dipakai berjam-jam di satu
+   perangkat; risiko sesi yang tertinggal terbuka jauh lebih besar daripada
+   kerepotan masuk ulang.
+
+   Masa berlaku tetap ditentukan server (sesi_jam, bawaannya 12 jam) dan
+   diperpanjang sendiri selama dipakai. Jadi bertahan bukan berarti selamanya:
+   kedai yang tutup semalaman tetap akan diminta masuk lagi esok paginya.
+   -------------------------------------------------------------------------- */
+
+/** Peran yang sesinya TIDAK ikut disimpan permanen. */
+var PERAN_TAK_PERSISTEN = { SUPERADMIN: 1 };
+
+function gudangSesi_(peran) {
+  try {
+    return PERAN_TAK_PERSISTEN[peran] ? sessionStorage : localStorage;
+  } catch (e) { return null; }
+}
+
+/** Ambil satu kunci dari kedua gudang; yang permanen diutamakan. */
+function bacaSesi_(kunci) {
+  try {
+    var v = localStorage.getItem(kunci);
+    if (v !== null && v !== undefined) return v;
+  } catch (e) {}
+  try { return sessionStorage.getItem(kunci); } catch (e) { return null; }
+}
+
+function hapusSesi_(kunci) {
+  try { localStorage.removeItem(kunci); } catch (e) {}
+  try { sessionStorage.removeItem(kunci); } catch (e) {}
+}
+
+/**
+ * Waktu kedaluwarsa token (ms epoch), 0 bila tidak terbaca.
+ *
+ * Isi token ditandatangani, bukan disandikan, jadi klien boleh membacanya.
+ * Dipakai hanya untuk MENOLAK memulihkan sesi yang jelas sudah mati — tanpa
+ * ini, aplikasi tergambar penuh lebih dulu lalu terlempar ke halaman masuk,
+ * yang terlihat seperti kerusakan. Keabsahannya tetap diputuskan server.
+ */
+function kedaluwarsaToken_(t) {
+  try {
+    var b = String(t).split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    var p = JSON.parse(atob(b));
+    return +p.e || 0;
+  } catch (e) { return 0; }
+}
+
 var Sesi = {
   uid: 'anon',
   me: null,
   boot: null,
 
+  _gudang: function () {
+    return gudangSesi_(this.me && this.me.peran);
+  },
+
   simpanToken: function (t) {
     API.token = t;
-    try { sessionStorage.setItem('tok', t); } catch (e) {}
+    var g = this._gudang();
+    try { if (g) g.setItem('tok', t); } catch (e) {}
   },
 
   simpan: function (token, me) {
+    /* Gudang lama dibersihkan dulu: pengguna bisa saja berganti dari akun
+       superadmin (sessionStorage) ke kasir (localStorage) di perangkat yang
+       sama, dan sisa kunci di gudang yang salah akan terbaca lebih dulu saat
+       pemulihan berikutnya. */
+    hapusSesi_('tok');
+    hapusSesi_('me');
     this.me = me;
     this.uid = me.id;
     API.token = token;
+    var g = this._gudang();
     try {
-      sessionStorage.setItem('tok', token);
-      sessionStorage.setItem('me', JSON.stringify(me));
+      if (g) {
+        g.setItem('tok', token);
+        g.setItem('me', JSON.stringify(me));
+      }
     } catch (e) {}
   },
 
   pulihkan: function () {
     try {
-      var t = sessionStorage.getItem('tok'),
-          m = sessionStorage.getItem('me');
+      var t = bacaSesi_('tok'),
+          m = bacaSesi_('me');
       if (!t || !m) return false;
+
+      var exp = kedaluwarsaToken_(t);
+      if (exp && Date.now() >= exp) { this.hapus(); return false; }
+
       API.token = t;
       this.me = JSON.parse(m);
       this.uid = this.me.id;
@@ -312,22 +388,43 @@ var Sesi = {
   terapkanBoot: function (b) {
     this.boot = b;
     if (b && b.me) { this.me = b.me; this.uid = b.me.id; }
-    try { sessionStorage.setItem('boot_' + this.uid, JSON.stringify(b)); } catch (e) {}
+    var g = this._gudang();
+    try { if (g) g.setItem('boot_' + this.uid, JSON.stringify(b)); } catch (e) {}
   },
 
   bootTersimpan: function () {
-    try { return JSON.parse(sessionStorage.getItem('boot_' + this.uid) || 'null'); }
+    try { return JSON.parse(bacaSesi_('boot_' + this.uid) || 'null'); }
     catch (e) { return null; }
   },
 
   hapus: function () {
     Data.hapusSemua();
-    try {
-      sessionStorage.removeItem('tok');
-      sessionStorage.removeItem('me');
-      sessionStorage.removeItem('boot_' + this.uid);
-    } catch (e) {}
+    hapusSesi_('tok');
+    hapusSesi_('me');
+    hapusSesi_('boot_' + this.uid);
     API.token = ''; this.me = null; this.boot = null; this.uid = 'anon';
+  },
+
+  /**
+   * Samakan keadaan antartab.
+   *
+   * localStorage dipakai bersama semua tab, jadi keluar di satu tab harus
+   * mengeluarkan tab lain juga — kalau tidak, tab yang masih terbuka tetap
+   * memegang token di memori dan terus bisa bertransaksi setelah kasir
+   * mengira sudah keluar.
+   */
+  pantauTabLain: function () {
+    var self = this;
+    window.addEventListener('storage', function (e) {
+      if (e.key !== 'tok' || e.storageArea !== localStorage) return;
+      if (!e.newValue && self.me) {
+        self.hapus();
+        location.hash = '#/masuk';
+        location.reload();
+      } else if (e.newValue && self.me && e.newValue !== API.token) {
+        location.reload();          // tab lain masuk sebagai pengguna berbeda
+      }
+    });
   },
 
   berakhir: function (pesan) {

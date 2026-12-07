@@ -395,6 +395,7 @@ function prefetchPeran() {
   Lonceng.siapkan();
 
   var adaSesi = Sesi.pulihkan();
+  Sesi.pantauTabLain();        // keluar di satu tab = keluar di semua tab
 
   // 3a. Ada sesi: gambar dari boot tersimpan — 0 panggilan menunggu
   if (adaSesi) {

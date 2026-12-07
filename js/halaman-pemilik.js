@@ -59,7 +59,7 @@ Router.daftar('dasbor', {
                 '<td style="width:110px"><div class="bar-mini"><i style="width:' +
                 Math.round(m.cup / maks * 100) + '%"></i></div></td></tr>';
             }).join('') + '</tbody></table></div>'
-            : kosong('coffee', 'Belum ada penjualan hari ini')) + '</div>' +
+            : kosong('chart', 'Belum ada penjualan hari ini')) + '</div>' +
       '</div>';
 
       ctx.el.innerHTML = html;
@@ -193,7 +193,7 @@ Router.daftar('menu-kelola', {
                 : '<span class="ikon-btn mati" title="Sudah dipakai di ' + m.dipakai +
                   ' transaksi — hanya bisa diarsipkan">' + ikon('trash', 18) + '</span>') +
             '</td></tr>';
-        }).join('') : '<tr><td colspan="' + (d.stok_aktif ? 8 : 7) + '">' + kosong('coffee', 'Belum ada menu', 'Tambahkan menu pertama Anda.') + '</td></tr>') +
+        }).join('') : '<tr><td colspan="' + (d.stok_aktif ? 8 : 7) + '">' + kosong('package', 'Belum ada menu', 'Tambahkan menu pertama Anda.') + '</td></tr>') +
         '</tbody></table></div>' +
         '<div class="halaman-nav"><span class="info">Menampilkan ' + baris.length + ' dari ' + d.menu.length + ' menu</span></div>' +
       '</div>';
@@ -437,7 +437,7 @@ Router.daftar('menu-form', {
 
         '<div class="panel"><div class="panel-kepala"><h3>Informasi Dasar</h3></div><div class="panel-isi">' +
           '<div class="grup"><label class="label" for="m-nama">Nama Menu <span class="wajib">*</span></label>' +
-            '<input class="input" id="m-nama" value="' + esc(m ? m.nama : '') + '" placeholder="Contoh: Es Kopi Susu Gula Aren"></div>' +
+            '<input class="input" id="m-nama" value="' + esc(m ? m.nama : '') + '" placeholder="Contoh: Nasi Goreng Spesial"></div>' +
           '<div class="baris2">' +
             '<div class="grup"><label class="label" for="m-kat">Kategori <span class="wajib">*</span></label>' +
               '<select class="pilih" id="m-kat">' + d.kategori.filter(function (c) { return c.status === 'AKTIF'; })
@@ -1300,7 +1300,7 @@ Router.daftar('profil', {
               '<b>Lacak stok</b> beserta jumlahnya. Stok berkurang otomatis saat pesanan ' +
               'masuk antrean, dan kembali bila pesanan dibatalkan atau kedaluwarsa. Menu ' +
               'yang stoknya nol otomatis ditandai habis dan tidak bisa dipesan.<br><br>' +
-              'Pelacakan dipilih <b>per menu</b> \u2014 kopi yang diracik dari bahan curah ' +
+              'Pelacakan dipilih <b>per menu</b> \u2014 menu yang diracik dari bahan curah ' +
               'tidak perlu dilacak, kue yang dipanggang sejumlah tertentu perlu. ' +
               'Saat sakelar ini dimatikan, angka stok tetap tersimpan tetapi tidak ' +
               'dipakai sama sekali.</div>' +
@@ -1344,11 +1344,11 @@ Router.daftar('profil', {
           '<div class="panel-isi tengah">' +
             '<div style="max-width:280px;margin:0 auto;border:8px solid var(--espresso);border-radius:26px;overflow:hidden;background:var(--cream)">' +
               '<div style="padding:14px"><div class="rata gap8">' +
-                '<div class="plg-logo" style="width:34px;height:34px">' + ikon('coffee', 16) + '</div>' +
+                '<div class="plg-logo" style="width:34px;height:34px">' + ikon('shop', 16) + '</div>' +
                 '<div class="serif" id="pv-nama" style="font-size:16px">' + esc(k.nama) + '</div></div>' +
-                '<div class="menu-kartu mt16" style="padding:8px"><div class="menu-foto" style="width:48px;height:48px">' +
-                  ikon('coffee', 16) + '</div><div class="menu-tubuh">' +
-                  '<div class="kecil tebal">Es Kopi Susu</div>' +
+                '<div class="menu-kartu mendatar mt16" style="padding:8px"><div class="menu-foto mini">' +
+                  ikon('package', 16) + '</div><div class="menu-tubuh">' +
+                  '<div class="kecil tebal">Nasi Goreng Spesial</div>' +
                   '<div class="antara mt8"><span class="kecil tebal">Rp 22.000</span>' +
                   '<span class="btn btn-utama btn-kecil" id="pv-btn" style="pointer-events:none">+ Tambah</span></div>' +
                 '</div></div>' +

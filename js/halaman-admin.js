@@ -261,7 +261,7 @@ Router.daftar('syskedai-baru', {
             '<input class="input" id="n-nama" placeholder="Contoh: Kopi Senja"></div>' +
           '<div class="grup"><label class="label" for="n-slug">Tautan Pesanan <span class="wajib">*</span></label>' +
             '<div class="rata"><span class="pil mono">?kedai=</span>' +
-            '<input class="input mono" id="n-slug" placeholder="kopi-senja"></div>' +
+            '<input class="input mono" id="n-slug" placeholder="warung-senja"></div>' +
             '<div class="bantuan" id="n-slug-info">Huruf kecil, angka, dan tanda strip saja.</div></div>' +
           '<div class="grup"><label class="label" for="n-alamat">Alamat</label>' +
             '<textarea class="area" id="n-alamat" placeholder="Masukkan alamat lengkap kedai…"></textarea></div>' +
@@ -314,7 +314,7 @@ Router.daftar('syskedai-baru', {
       });
 
       ctx.on('#n-acak', 'click', function () {
-        ctx.el.querySelector('#n-sandi').value = 'Kopi' + Math.floor(1000 + Math.random() * 9000) + '!' +
+        ctx.el.querySelector('#n-sandi').value = 'Alora' + Math.floor(1000 + Math.random() * 9000) + '!' +
           Math.random().toString(36).slice(2, 5);
       });
 

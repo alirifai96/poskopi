@@ -105,7 +105,7 @@ function kepalaKedai(info) {
   return '<div class="plg-kepala">' +
       '<div class="plg-logo">' + (info.logo
         ? '<img data-foto="' + esc(info.logo) + '" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover">'
-        : ikon('coffee', 22)) + '</div>' +
+        : ikon('shop', 22)) + '</div>' +
       '<div style="flex:1;min-width:0">' +
         '<div class="plg-nama">' + esc(info.nama) + '</div>' +
       '</div>' +
@@ -158,7 +158,7 @@ Router.daftar('menu', {
 
         // Warna aksen milik kedai ini — hanya di halaman pelanggan
         document.documentElement.style.setProperty('--aksen', info.warna || '#C2663C');
-        document.title = info.nama + ' — Pesan Kopi';
+        document.title = info.nama + ' — Pesan Online';
 
         var katAktif = ctx.st.kat || 'semua',
             daftarMenu = data.menu.filter(function (m) {
@@ -175,14 +175,14 @@ Router.daftar('menu', {
           '</div>';
 
         if (!daftarMenu.length) {
-          html += kosong('coffee', 'Belum ada menu di kategori ini',
+          html += kosong('package', 'Belum ada menu di kategori ini',
             'Coba pilih kategori lain.');
         } else {
           html += '<div class="menu-daftar">' + daftarMenu.map(function (m) {
             return '<div class="menu-kartu' + (m.habis ? ' habis' : '') + '">' +
                 '<div class="menu-foto">' + (m.foto
-                  ? '<img data-foto="' + esc(m.foto) + '" alt="" style="width:86px;height:86px;border-radius:10px;object-fit:cover">'
-                  : ikon('coffee', 22)) + '</div>' +
+                  ? '<img data-foto="' + esc(m.foto) + '" alt="">'
+                  : ikon('package', 22)) + '</div>' +
                 '<div class="menu-tubuh">' +
                   '<div class="menu-nama">' + esc(m.nama) + '</div>' +
                   (m.deskripsi ? '<div class="menu-desk">' + esc(m.deskripsi) + '</div>' : '<div class="menu-desk"></div>') +
@@ -291,7 +291,7 @@ function gambarKeranjang(ctx, antar) {
     if (!Keranjang.d.items.length) {
       ctx.el.className = 'isi-hal plg';
       ctx.el.innerHTML = bilahAtasPlg('Keranjang') +
-        kosong('coffee', 'Keranjang masih kosong', 'Pilih menu favorit Anda dulu.',
+        kosong('package', 'Keranjang masih kosong', 'Pilih menu favorit Anda dulu.',
           '<a class="btn btn-utama" href="#/menu">Lihat Menu</a>');
       ctx.pasang();
       return;

@@ -340,7 +340,7 @@ function pasangDropzone(wadah, opsi) {
         pratinjau.innerHTML = '<div class="berkas-terpilih">' +
           (data.indexOf('data:image') === 0
             ? '<img src="' + data + '" alt="">'
-            : '<div class="menu-foto" style="width:52px;height:52px">' + ikon('file', 20) + '</div>') +
+            : '<div class="menu-foto kecil">' + ikon('file', 20) + '</div>') +
           '<div style="flex:1"><div class="kecil tebal">' + esc(file.name) + '</div>' +
           '<div class="kecil redup-tx">Siap dikirim</div></div>' +
           '<button type="button" class="ikon-btn" data-hapus-berkas>' + ikon('trash', 18) + '</button></div>';

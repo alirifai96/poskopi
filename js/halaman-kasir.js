@@ -832,7 +832,7 @@ Router.daftar('pos', {
             (m.habis ? ' disabled' : '') + '>' +
             (adaFoto
               ? '<span class="petak-foto">' +
-                  (m.foto ? '<img data-foto="' + esc(m.foto) + '" alt="">' : ikon('coffee', 26)) +
+                  (m.foto ? '<img data-foto="' + esc(m.foto) + '" alt="">' : ikon('package', 26)) +
                 '</span>'
               : '') +
             '<div class="antara"><span class="pn">' + esc(m.nama) + '</span>' +

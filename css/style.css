@@ -544,18 +544,54 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 .tab-kat.aktif { color: var(--cocoa); font-weight: 600; border-bottom-color: var(--aksen); }
 
-.menu-daftar { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+/* Daftar menu pelanggan: dua kolom, kartu menumpuk ke bawah.
+   Foto melebar penuh alih-alih kotak 86px di samping teks — pada setengah
+   lebar layar HP, susunan mendatar hanya menyisakan sekitar 150px untuk nama,
+   harga, dan tombol sekaligus, sehingga ketiganya saling berdesakan. */
+.menu-daftar {
+  padding: 14px 16px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  align-items: stretch;
+}
 .menu-kartu {
-  display: flex; gap: 14px; padding: 12px; align-items: center;
+  display: flex; flex-direction: column; overflow: hidden;
   background: var(--putih); border: 1px solid var(--sand); border-radius: var(--r-kartu);
   box-shadow: var(--bayang-1);
 }
-.menu-foto { width: 86px; height: 86px; flex: none; border-radius: var(--r-tbl); background: var(--oat); object-fit: cover; display: flex; align-items: center; justify-content: center; color: var(--kabur); font-size: 11px; }
-.menu-tubuh { flex: 1; min-width: 0; }
-.menu-nama { font-weight: 600; font-size: 16px; }
-.menu-desk { font-size: 13px; color: var(--driftwood); margin: 2px 0 8px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-.menu-kaki { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.menu-foto {
+  width: 100%; aspect-ratio: 4 / 3; flex: none; background: var(--oat);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--kabur); font-size: 11px;
+}
+.menu-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.menu-tubuh { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 10px 12px 12px; }
+.menu-nama {
+  font-weight: 600; font-size: 15px; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.menu-desk { font-size: 12.5px; color: var(--driftwood); margin: 3px 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* margin-top auto menempelkan harga dan tombol ke dasar kartu, supaya
+   barisnya sejajar antar-kartu walau nama menunya beda panjang.
+   Menumpuk, bukan berdampingan: pada kartu selebar ~150px, harga dan tombol
+   bersebelahan tidak muat dan tombolnya turun sendiri dengan lebar seadanya
+   — lebih kecil dari sasaran sentuh yang nyaman di HP. */
+.menu-kaki { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: auto; }
 .menu-harga { font-size: 16px; font-weight: 700; }
+.menu-kaki .btn { width: 100%; justify-content: center; }
+.menu-kaki .lencana { align-self: flex-start; }
+
+/* Kartu menu dipakai juga di luar daftar pemesanan — pratinjau unggahan
+   dan kartu contoh di pengaturan. Keduanya tetap mendatar dan berfoto kecil. */
+.menu-kartu.mendatar { flex-direction: row; align-items: center; gap: 12px; }
+.menu-kartu.mendatar .menu-tubuh { padding: 0; }
+.menu-foto.kecil { width: 52px; height: 52px; aspect-ratio: auto; border-radius: var(--r-tbl); }
+.menu-foto.mini  { width: 48px; height: 48px; aspect-ratio: auto; border-radius: var(--r-tbl); }
+
+@media (max-width: 360px) {
+  .menu-daftar { gap: 10px; padding: 12px; }
+  .menu-tubuh { padding: 9px 10px 10px; }
+  .menu-nama { font-size: 14px; }
+}
 .menu-kartu.habis { background: #F7F2EA; }
 .menu-kartu.habis .menu-foto { filter: grayscale(1); opacity: .5; }
 .menu-kartu.habis .menu-nama, .menu-kartu.habis .menu-harga { color: var(--kabur); }

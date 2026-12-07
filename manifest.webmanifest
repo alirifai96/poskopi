@@ -1,7 +1,7 @@
 {
-  "name": "ALORA — Kasir & Promo Kedai Kopi",
+  "name": "ALORA — Kasir, Pesanan Online & Promo",
   "short_name": "ALORA",
-  "description": "Pesanan online, kasir digital, promo pelanggan, dan laporan untuk kedai kopi.",
+  "description": "Pesanan online, kasir digital, stok, promo pelanggan, dan laporan untuk kedai, warung, kafe, dan gerai.",
   "id": "/poskopi/",
   "start_url": "./index.html",
   "scope": "./",

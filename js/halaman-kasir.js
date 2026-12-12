@@ -222,6 +222,11 @@ Router.daftar('antrean', {
           if (o) modalBayar(o, info.bayar || {});
         },
 
+        // Periksa bukti bayar yang diunggah pelanggan.
+        'bukti': function (t) {
+          modalBukti(t.getAttribute('data-id'), t.getAttribute('data-no'));
+        },
+
         // Cetak ulang struk pesanan yang sudah selesai.
         'struk': function (t) { modalStruk(t.getAttribute('data-id')); },
 
@@ -277,6 +282,77 @@ function kelasStatusKartu(o) {
   return 's-wait';
 }
 
+/**
+ * Memeriksa bukti bayar satu pesanan.
+ *
+ * Gambarnya baru diunduh ketika kasir menekan Lihat, bukan ikut dimuat
+ * bersama antrean: satu antrean bisa berisi puluhan pesanan berbukti, dan
+ * memuat semuanya di depan berarti puluhan unduhan yang hampir seluruhnya
+ * tidak pernah dibuka.
+ */
+function modalBukti(id, no) {
+  Modal.buka({
+    judul: 'Bukti Bayar ' + (no || ''),
+    isi: '<div class="tengah" style="padding:28px 0">' +
+      '<span class="putar"></span><div class="kecil redup-tx mt8">Mengambil bukti\u2026</div></div>',
+    kaki: '<button class="btn btn-kedua" data-tutup>Tutup</button>',
+    setelah: function (lap) {
+      var isi = lap.querySelector('.modal-isi');
+
+      T('kasir.bukti', { pesanan_id: id }, { diam: true }).then(function (b) {
+        isi.innerHTML =
+          '<img src="' + esc(b.dataUrl) + '" alt="Bukti bayar ' + esc(no || '') + '" ' +
+            'class="bukti-gambar">' +
+          '<div class="bantuan mt16">Cocokkan nominal dan waktu transfernya dengan pesanan ini. ' +
+          'Menolak bukti <b>tidak membatalkan pesanan</b> \u2014 pelanggan bisa mengunggah ulang.</div>' +
+          '';
+        var kaki = lap.querySelector('.modal-kaki');
+        if (kaki) {
+          kaki.innerHTML =
+            '<button class="btn btn-kedua" data-b="tolak">Tolak</button>' +
+            '<button class="btn btn-utama" data-b="setuju">Setujui Pembayaran</button>';
+        }
+      }).catch(function (er) {
+        isi.innerHTML = '<div class="spanduk spanduk-bad">' + ikon('alert', 18) +
+          '<div class="spanduk-isi">' + esc(er.message) + '</div></div>';
+      });
+
+      lap.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-b]');
+        if (!t) return;
+
+        if (t.getAttribute('data-b') === 'setuju') {
+          T('kasir.bukti.putuskan', { pesanan_id: id, setuju: true })
+            .then(function () {
+              Modal.tutup();
+              toast('Pembayaran ' + (no || '') + ' disetujui.', 'ok');
+              Router.muatUlang();
+            })
+            .catch(function (er) { toast(er.message, 'bad'); });
+          return;
+        }
+
+        Modal.tutup();
+        konfirmasi({
+          judul: 'Tolak Bukti Bayar ' + (no || ''),
+          peringatan: 'Pesanannya tetap di antrean. Pelanggan bisa mengunggah bukti lagi ' +
+                      'setelah memperbaiki yang Anda sebutkan.',
+          alasan: 'Alasan Penolakan',
+          alasanPh: 'mis. nominalnya kurang Rp 5.000',
+          ya: 'Tolak Bukti'
+        }).then(function (alasan) {
+          if (!alasan) return;
+          return T('kasir.bukti.putuskan', { pesanan_id: id, setuju: false, alasan: alasan })
+            .then(function () {
+              toast('Bukti ditolak. Pesanan tetap di antrean.', 'ok');
+              Router.muatUlang();
+            });
+        }).catch(function (er) { if (er && er.message) toast(er.message, 'bad'); });
+      });
+    }
+  });
+}
+
 function kartuPesananKasir(o) {
   var html = '<div class="pesanan-kartu ' + kelasStatusKartu(o) + '">';
 
@@ -310,8 +386,21 @@ function kartuPesananKasir(o) {
       '<div class="rata gap8">' +
         (o.status_pesanan === 'SELESAI'
           ? lencana(o.metode_bayar || 'TUNAI') + lencana('TERVERIFIKASI', 'Lunas')
-          : lencana('BELUM_BAYAR')) +
+          : (o.metode_bayar ? lencana(o.metode_bayar) : '') +
+            lencana(o.status_bayar || 'BELUM_BAYAR')) +
       '</div></div>';
+
+  /* Bukti bayar pelanggan. Sengaja TIDAK ditampilkan sebagai gambar di
+     dalam kartu: antrean bisa berisi puluhan pesanan, dan memuat setiap
+     bukti berarti puluhan unduhan gambar yang hampir semuanya tidak
+     dilihat. Kasir membukanya saat perlu. */
+  if (o.punya_bukti && o.status_pesanan !== 'DIBATALKAN') {
+    html += '<div class="pk-bukti">' + ikon('image', 16) +
+      '<div class="pk-bukti-teks"><div class="tebal kecil">Bukti bayar masuk</div>' +
+        '<div class="kecil redup-tx">Periksa dulu sebelum pesanan diselesaikan.</div></div>' +
+      '<button class="btn btn-kedua btn-kecil" data-aksi="bukti" data-id="' + esc(o.id) +
+        '" data-no="' + esc(o.no_pesanan) + '">Lihat</button></div>';
+  }
 
   if (o.status_pesanan === 'DIBATALKAN') {
     html += '<div class="spanduk spanduk-bad mt16" style="margin-bottom:0;padding:10px 12px">' +

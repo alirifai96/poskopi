@@ -53,7 +53,7 @@ var ProfilPlg = {
 };
 
 var Keranjang = {
-  d: { items: [], no_hp: '', nama: '', layanan: 'AMBIL', alamat: '', catatan: '' },
+  d: { items: [], no_hp: '', nama: '', layanan: 'AMBIL', bayar: 'KASIR', alamat: '', catatan: '' },
 
   muat: function () {
     try {
@@ -62,6 +62,7 @@ var Keranjang = {
     } catch (e) {}
     if (!this.d.items) this.d.items = [];
     if (!this.d.layanan) this.d.layanan = 'AMBIL';
+    if (!this.d.bayar) this.d.bayar = 'KASIR';
     return this.d;
   },
   simpan: function () {
@@ -280,12 +281,13 @@ Router.daftar('keranjang', {
     // layanan antar. Kalau mati, form alamat tidak dirender sama sekali.
     return Q('kedai.info', { slug: SLUG }).then(function (info) {
       if (ctx.basi()) return;
-      gambarKeranjang(ctx, (info && info.antar) || { aktif: false });
+      gambarKeranjang(ctx, (info && info.antar) || { aktif: false }, info || {});
     });
   }
 });
 
-function gambarKeranjang(ctx, antar) {
+function gambarKeranjang(ctx, antar, info) {
+  var bayarLangsung = !!(info && info.bayar_langsung);
   {
     Keranjang.muat();
     if (!Keranjang.d.items.length) {
@@ -332,6 +334,29 @@ function gambarKeranjang(ctx, antar) {
           'placeholder="08xxxxxxxxxx" autocomplete="tel">' +
         '<div id="info-promo"></div>' +
       '</div>';
+
+    /* Cara bayar — HANYA dirender bila pemilik menyalakannya DAN sudah
+       mengisi tujuan pembayaran. Pilihannya tidak mengubah apa pun di sisi
+       kedai selain mencatat niat: uang baru dianggap masuk setelah kasir
+       menyetujui buktinya. */
+    if (bayarLangsung) {
+      var mauBayar = k.bayar === 'SEKARANG';
+      html += '<div class="kartu kartu-pad mb16">' +
+          '<h3 class="mb8">Cara Bayar</h3>' +
+          '<div class="pilih-layanan">' +
+            '<button class="radio-kartu' + (mauBayar ? '' : ' terpilih') + '" data-bayar="KASIR">' +
+              ikon('cash', 20) + '<div><div class="tebal">Bayar di Kasir</div>' +
+              '<div class="kecil redup-tx">Saat mengambil pesanan</div></div></button>' +
+            '<button class="radio-kartu' + (mauBayar ? ' terpilih' : '') + '" data-bayar="SEKARANG">' +
+              ikon('qr', 20) + '<div><div class="tebal">Bayar Sekarang</div>' +
+              '<div class="kecil redup-tx">Transfer atau QRIS</div></div></button>' +
+          '</div>' +
+          (mauBayar
+            ? '<div class="bantuan mt16">Nomor rekening dan kode QRIS-nya muncul setelah ' +
+              'pesanan terkirim, berikut tempat mengunggah bukti transfernya.</div>'
+            : '') +
+        '</div>';
+    }
 
     // Layanan antar — HANYA dirender bila pemilik menyalakannya
     if (antar.aktif) {
@@ -425,6 +450,13 @@ function gambarKeranjang(ctx, antar) {
       Router.tampilkan(true, true);
     });
 
+    ctx.on('[data-bayar]', 'click', function (e, t) {
+      simpanField();
+      k.bayar = t.getAttribute('data-bayar');
+      Keranjang.simpan();
+      Router.tampilkan(true, true);
+    });
+
     ctx.on('[data-buang]', 'click', function (e, t) { simpanField(); Keranjang.buang(t.getAttribute('data-buang')); Router.tampilkan(true, true); });
     ctx.on('[data-kurang]', 'click', function (e, t) { simpanField(); Keranjang.ubah(t.getAttribute('data-kurang'), -1); Router.tampilkan(true, true); });
     ctx.on('[data-tambah2]', 'click', function (e, t) { simpanField(); Keranjang.ubah(t.getAttribute('data-tambah2'), 1); Router.tampilkan(true, true); });
@@ -497,6 +529,9 @@ function gambarKeranjang(ctx, antar) {
         no_hp: k.no_hp,
         nama: k.nama,
         jenis_layanan: kirimAntar ? 'ANTAR' : '',
+        // QRIS dipakai sebagai nilai bawaan saat pelanggan memilih bayar
+        // sekarang; kasir tetap bisa menggantinya setelah bukti masuk.
+        metode_bayar: k.bayar === 'SEKARANG' ? 'QRIS' : '',
         alamat: kirimAntar ? k.alamat : '',
         catatan: kirimAntar ? k.catatan : '',
         token_idem: 'plg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
@@ -513,7 +548,16 @@ function gambarKeranjang(ctx, antar) {
         } else if (jendelaWa) {
           jendelaWa.close();                            // pesanan ternyata bukan antar
         }
-        HST.konfirmasi = { hasil: r };
+        HST.konfirmasi = {
+          hasil: r,
+          bayarSekarang: k.bayar === 'SEKARANG',
+          no_hp: k.no_hp,
+          kedai: {
+            bayar_langsung: bayarLangsung,
+            rekening: (info && info.rekening) || '',
+            qris: (info && info.qris) || ''
+          }
+        };
         Keranjang.kosongkan();
         Router.pergi('konfirmasi');
       }).catch(function (er) {
@@ -539,6 +583,56 @@ function bilahAtasPlg(judul, kembali) {
     '<a class="ikon-btn" href="#/' + (kembali || 'menu') + '" aria-label="Kembali">' + ikon('back', 22) + '</a>' +
     '<h2 class="serif" style="font-size:21px">' + esc(judul) + '</h2></div>';
 }
+/**
+ * Petunjuk bayar dan tempat mengunggah bukti, di halaman setelah pesanan
+ * terkirim.
+ *
+ * Nomor pesanannya ditampilkan lebih dulu dan tetap ada: pelanggan yang
+ * menutup halaman ini sebelum sempat transfer tidak kehilangan pesanannya,
+ * dan buktinya masih bisa diunggah belakangan lewat tautan yang sama.
+ */
+function blokBayarLangsung(st) {
+  var b = st.kedai;
+  return '<div class="kartu kartu-pad mb16" style="text-align:left" id="blok-bayar">' +
+    '<h3 class="mb8">Selesaikan Pembayaran</h3>' +
+
+    /* Nominalnya ditaruh DI DALAM blok ini, bukan di kartu total yang ada di
+       bawah. Pelanggan sedang menyalin angka ke aplikasi banknya; angka yang
+       harus dicari dulu di bagian lain halaman adalah angka yang gampang
+       salah ketik. */
+    '<div class="bayar-nominal">' +
+      '<div class="kecil redup-tx">Kirim tepat sejumlah</div>' +
+      '<div class="antara gap8 mt8">' +
+        '<div class="tebal num" style="font-size:26px">' + rp(st.hasil.total) + '</div>' +
+        '<button class="btn btn-kedua btn-kecil" data-salin="' + esc(String(st.hasil.total)) + '">' +
+          ikon('copy', 16) + ' Salin</button>' +
+      '</div></div>' +
+
+    '<div class="kecil redup-tx mb16">Setelah transfer, unggah buktinya di bawah. ' +
+    'Kasir memeriksanya sebelum pesanan Anda diproses.</div>' +
+
+    (b.rekening
+      ? '<div class="grup"><label class="label">Transfer ke</label>' +
+        '<div class="antara gap8">' +
+          '<div class="tebal" style="flex:1;min-width:0;word-break:break-word">' + esc(b.rekening) + '</div>' +
+          '<button class="btn btn-kedua btn-kecil" data-salin="' + esc(b.rekening) + '">' +
+            ikon('copy', 16) + ' Salin</button>' +
+        '</div></div>'
+      : '') +
+
+    (b.qris
+      ? '<div class="grup"><label class="label">Atau pindai QRIS</label>' +
+        '<img data-foto="' + esc(b.qris) + '" alt="Kode QRIS kedai" class="qris-gambar"></div>'
+      : '') +
+
+    '<div id="bayar-status"></div>' +
+    '<input type="file" id="bukti-berkas" accept="image/jpeg,image/png,image/webp" hidden>' +
+    '<button class="btn btn-utama btn-penuh btn-besar mt8" id="bukti-pilih">' +
+      ikon('upload', 18) + ' Unggah Bukti Transfer</button>' +
+    '<div class="bantuan mt8">JPG, PNG, atau WEBP. Bisa diunggah ulang kalau salah kirim.</div>' +
+  '</div>';
+}
+
 Router.daftar('konfirmasi', {
   judul: 'Pesanan Terkirim',
   publik: true,
@@ -571,9 +665,11 @@ Router.daftar('konfirmasi', {
             'WhatsApp. Kalau belum terkirim, tekan tombol di bawah.</div></div>' +
           '<button class="btn btn-utama btn-penuh btn-besar mb16" id="kirim-wa">' +
             ikon('send', 18) + ' Kirim Detail ke WhatsApp</button>'
-        : '<div class="spanduk spanduk-wait mb16" style="text-align:left">' + ikon('cash', 20) +
-            '<div class="spanduk-isi"><b>Bayar di kasir.</b> Kasir akan menanyakan cara pembayaran ' +
-            'dan menghitung kembaliannya.</div></div>') +
+        : (st.bayarSekarang && st.kedai && st.kedai.bayar_langsung
+            ? blokBayarLangsung(st)
+            : '<div class="spanduk spanduk-wait mb16" style="text-align:left">' + ikon('cash', 20) +
+              '<div class="spanduk-isi"><b>Bayar di kasir.</b> Kasir akan menanyakan cara pembayaran ' +
+              'dan menghitung kembaliannya.</div></div>')) +
 
       '<div class="kartu kartu-pad mb16">' +
         '<div class="antara"><span class="redup-tx">Total yang harus dibayar</span>' +
@@ -591,9 +687,55 @@ Router.daftar('konfirmasi', {
       '</div>';
 
     ctx.on('[data-salin]', 'click', function (e, t) { salin(t.getAttribute('data-salin')); });
+
+    /* Unggah bukti transfer. Berkasnya dibaca di peramban jadi data URL,
+       jenis yang sama dengan yang dipakai unggahan lain di aplikasi ini,
+       lalu dikirim ke pesanan.bukti bersama nomor HP pemesannya — nomor
+       itulah yang membuktikan pesanan ini miliknya. */
+    ctx.on('#bukti-pilih', 'click', function () {
+      var f = ctx.el.querySelector('#bukti-berkas');
+      if (f) f.click();
+    });
+
+    ctx.on('#bukti-berkas', 'change', function (e, t) {
+      var berkas = t.files && t.files[0];
+      if (!berkas) return;
+
+      var tombol = ctx.el.querySelector('#bukti-pilih'),
+          status = ctx.el.querySelector('#bayar-status');
+      tombol.disabled = true;
+      tombol.textContent = 'Mengunggah\u2026';
+
+      bacaBerkas(berkas, 5, 1600).then(function (dataUrl) {
+        return T('pesanan.bukti', {
+          slug: SLUG,
+          pesanan_id: r.id,
+          no_hp: st.no_hp,
+          bukti: dataUrl
+        });
+      }).then(function () {
+        var blok = ctx.el.querySelector('#blok-bayar');
+        if (blok) {
+          blok.innerHTML = '<div class="spanduk spanduk-ok" style="text-align:left;margin:0">' +
+            ikon('check', 20) + '<div class="spanduk-isi"><b>Bukti terkirim.</b> ' +
+            'Kasir akan memeriksanya sebentar lagi. Tunjukkan nomor pesanan Anda ' +
+            'saat mengambil.</div></div>';
+        }
+        toast('Bukti bayar terkirim.', 'ok');
+      }).catch(function (er) {
+        tombol.disabled = false;
+        tombol.innerHTML = ikon('upload', 18) + ' Unggah Bukti Transfer';
+        if (status) {
+          status.innerHTML = '<div class="spanduk spanduk-bad mb16" style="text-align:left">' +
+            ikon('alert', 18) + '<div class="spanduk-isi">' + esc(er.message) + '</div></div>';
+        }
+      });
+      t.value = '';                 // supaya berkas yang sama bisa dipilih lagi
+    });
     ctx.on('#kirim-wa', 'click', function () {
       if (r.antar && r.antar.wa) window.open(tautanWa(r.antar.wa, r.antar.pesan), '_blank');
     });
+    muatFoto(ctx.el);
     ctx.pasang();
   }
 });

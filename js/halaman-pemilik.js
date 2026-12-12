@@ -1306,6 +1306,23 @@ Router.daftar('profil', {
               'dipakai sama sekali.</div>' +
           '</div></div>' +
 
+          '<div class="panel"><div class="panel-kepala"><h3>Pembayaran Langsung</h3>' +
+            '<label class="rata gap8"><span class="kecil tebal">Aktifkan</span>' +
+            '<span class="sakelar"><input type="checkbox" id="p-bayar"' +
+              (k.bayar_online_aktif ? ' checked' : '') + '><span></span></span></label></div>' +
+            '<div class="panel-isi">' +
+              '<div class="bantuan">Saat aktif, pelanggan bisa memilih <b>Bayar sekarang</b> ' +
+              'di halaman pemesanan, melihat nomor rekening dan kode QRIS Anda, lalu ' +
+              'mengunggah bukti transfernya. Bukti itu muncul di antrean kasir untuk ' +
+              'disetujui atau ditolak.<br><br>' +
+              'Perlu <b>nomor rekening atau kode QRIS</b> terisi dulu — tanpa itu ' +
+              'pelanggan sampai di layar bayar yang tidak menyebutkan ke mana harus ' +
+              'mengirim.<br><br>' +
+              'Pesanan yang buktinya sudah masuk <b>tidak ikut kedaluwarsa otomatis</b>, ' +
+              'karena uangnya sudah terkirim. Pesanan itu menunggu sampai kasir ' +
+              'memutuskannya.</div>' +
+          '</div></div>' +
+
           '<div class="panel"><div class="panel-kepala"><h3>Layanan Antar</h3>' +
             '<label class="rata gap8"><span class="kecil tebal">Aktifkan</span>' +
             '<span class="sakelar"><input type="checkbox" id="p-antar"' +
@@ -1385,6 +1402,7 @@ Router.daftar('profil', {
           warna: ctx.el.querySelector('#p-hex').value.trim(),
           antar_aktif: ctx.el.querySelector('#p-antar').checked,
           stok_aktif: ctx.el.querySelector('#p-stok').checked,
+          bayar_online_aktif: ctx.el.querySelector('#p-bayar').checked,
           wa_usaha: ctx.el.querySelector('#p-wa').value.trim(),
           antar_info: ctx.el.querySelector('#p-antar-info').value.trim(),
           struk_catatan: ctx.el.querySelector('#p-struk').value.trim(),

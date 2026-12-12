@@ -442,6 +442,24 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 .pk-antar svg { flex: none; margin-top: 1px; }
 
+/* Baris bukti bayar di kartu antrean. Warnanya warna "perlu diperiksa",
+   bukan warna berhasil: buktinya baru masuk, belum diputuskan kasir. */
+.pk-bukti {
+  display: flex; gap: 10px; align-items: center;
+  margin-top: 10px; padding: 10px 12px;
+  background: var(--wait-bg); border-radius: var(--r-kecil); color: var(--wait-tx);
+}
+.pk-bukti svg { flex: none; }
+.pk-bukti-teks { flex: 1; min-width: 0; }
+
+/* Bukti bayar sering difoto tegak dari HP, jadi tingginya dibatasi tinggi
+   layar agar tombol putusannya tetap terlihat tanpa menggulir modal. */
+.bukti-gambar {
+  display: block; width: 100%; max-height: 60vh;
+  object-fit: contain; border-radius: var(--r-tbl);
+  background: var(--oat);
+}
+
 /* ---------- Kolom sandi dengan tombol lihat ---------- */
 .sandi-bungkus { position: relative; display: block; }
 .sandi-bungkus > .input { width: 100%; padding-right: 46px; }
@@ -963,3 +981,17 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 .lg-trial    { background: var(--go-bg);   color: var(--go-tx); }
 .lg-dekat    { background: var(--wait-bg); color: var(--wait-tx); }
 .lg-terkunci { background: var(--bad-bg);  color: var(--bad-tx); }
+
+/* Kode QRIS di halaman pembayaran pelanggan. Lebarnya dibatasi supaya di
+   layar lebar ia tidak membentang jadi gambar raksasa, dan tetap cukup
+   besar untuk dipindai dari layar HP. */
+.qris-gambar {
+  display: block; width: 100%; max-width: 260px; margin: 0 auto;
+  border-radius: var(--r-tbl); background: var(--putih);
+}
+
+/* Nominal yang harus ditransfer, di dalam blok pembayaran pelanggan. */
+.bayar-nominal {
+  padding: 12px 14px; margin-bottom: 14px;
+  background: var(--oat); border-radius: var(--r-tbl);
+}

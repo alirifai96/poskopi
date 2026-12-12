@@ -222,6 +222,24 @@ Router.daftar('antrean', {
           if (o) modalBayar(o, info.bayar || {});
         },
 
+        /* Pesanan yang sudah lunas: langsung ditutup tanpa modal pembayaran.
+           Sebelumnya kasir menyetujui bukti, lalu masih ditanyai cara bayar
+           dan uang diterima — satu pembayaran dikerjakan dua kali, dan
+           jawaban bawaan TUNAI justru menimpa catatan transfer yang benar. */
+        'selesai': function (t) {
+          var id = t.getAttribute('data-id'), no = t.getAttribute('data-no');
+          t.disabled = true;
+          T('kasir.terima', { pesanan_id: id })
+            .then(function () {
+              toast('Pesanan ' + (no || '') + ' selesai.', 'ok');
+              Router.muatUlang();
+            })
+            .catch(function (er) {
+              t.disabled = false;
+              toast(er.message, 'bad');
+            });
+        },
+
         // Periksa bukti bayar yang diunggah pelanggan.
         'bukti': function (t) {
           modalBukti(t.getAttribute('data-id'), t.getAttribute('data-no'));
@@ -308,9 +326,16 @@ function modalBukti(id, no) {
           '';
         var kaki = lap.querySelector('.modal-kaki');
         if (kaki) {
+          /* Dua pilihan menyetujui, bukan satu. Kalau pesanannya sudah siap
+             diserahkan, "Setujui & Selesaikan" menutup transaksinya sekali
+             tekan — tanpa itu kasir menyetujui bukti lalu masih harus
+             menekan Selesaikan di kartu antrean untuk pembayaran yang
+             sudah jelas lunas. Kalau pesanannya belum siap, "Setujui saja"
+             mencatat uangnya tanpa menutup pesanan. */
           kaki.innerHTML =
             '<button class="btn btn-kedua" data-b="tolak">Tolak</button>' +
-            '<button class="btn btn-utama" data-b="setuju">Setujui Pembayaran</button>';
+            '<button class="btn btn-kedua" data-b="setuju">Setujui saja</button>' +
+            '<button class="btn btn-utama" data-b="selesai">Setujui &amp; Selesaikan</button>';
         }
       }).catch(function (er) {
         isi.innerHTML = '<div class="spanduk spanduk-bad">' + ikon('alert', 18) +
@@ -321,14 +346,26 @@ function modalBukti(id, no) {
         var t = e.target.closest('[data-b]');
         if (!t) return;
 
-        if (t.getAttribute('data-b') === 'setuju') {
+        var pilih = t.getAttribute('data-b');
+        if (pilih === 'setuju' || pilih === 'selesai') {
+          t.disabled = true;
           T('kasir.bukti.putuskan', { pesanan_id: id, setuju: true })
             .then(function () {
+              // Pesanan ditutup hanya bila kasir memilih sekalian menyelesaikan.
+              if (pilih !== 'selesai') return null;
+              return T('kasir.terima', { pesanan_id: id });
+            })
+            .then(function () {
               Modal.tutup();
-              toast('Pembayaran ' + (no || '') + ' disetujui.', 'ok');
+              toast(pilih === 'selesai'
+                ? 'Pesanan ' + (no || '') + ' lunas dan selesai.'
+                : 'Pembayaran ' + (no || '') + ' disetujui.', 'ok');
               Router.muatUlang();
             })
-            .catch(function (er) { toast(er.message, 'bad'); });
+            .catch(function (er) {
+              t.disabled = false;
+              toast(er.message, 'bad');
+            });
           return;
         }
 
@@ -395,9 +432,15 @@ function kartuPesananKasir(o) {
      bukti berarti puluhan unduhan gambar yang hampir semuanya tidak
      dilihat. Kasir membukanya saat perlu. */
   if (o.punya_bukti && o.status_pesanan !== 'DIBATALKAN') {
-    html += '<div class="pk-bukti">' + ikon('image', 16) +
-      '<div class="pk-bukti-teks"><div class="tebal kecil">Bukti bayar masuk</div>' +
-        '<div class="kecil redup-tx">Periksa dulu sebelum pesanan diselesaikan.</div></div>' +
+    // Setelah disetujui, kotaknya berhenti menyuruh memeriksa: kalimat yang
+    // tidak ikut berubah membuat kasir mengira masih ada yang harus dikerjakan.
+    var sudahCek = o.status_bayar === 'TERVERIFIKASI';
+    html += '<div class="pk-bukti' + (sudahCek ? ' selesai' : '') + '">' + ikon('image', 16) +
+      '<div class="pk-bukti-teks"><div class="tebal kecil">' +
+        (sudahCek ? 'Bukti bayar disetujui' : 'Bukti bayar masuk') + '</div>' +
+        '<div class="kecil redup-tx">' +
+        (sudahCek ? 'Pembayaran sudah tercatat lunas.' : 'Periksa dulu sebelum pesanan diselesaikan.') +
+        '</div></div>' +
       '<button class="btn btn-kedua btn-kecil" data-aksi="bukti" data-id="' + esc(o.id) +
         '" data-no="' + esc(o.no_pesanan) + '">Lihat</button></div>';
   }
@@ -416,11 +459,19 @@ function kartuPesananKasir(o) {
       '<button class="btn btn-kedua btn-kecil" data-aksi="batal" data-id="' + esc(o.id) +
       '" data-no="' + esc(o.no_pesanan) + '">Batalkan</button></div>';
   } else {
+    /* Pesanan yang pembayarannya sudah terverifikasi tidak lagi menanyakan
+       cara bayar: uangnya sudah masuk dan tercatat. Satu tombol menutup
+       transaksinya. */
+    var lunas = o.status_bayar === 'TERVERIFIKASI';
     html += '<div class="pk-aksi">' +
       '<button class="btn btn-kedua" data-aksi="batal" data-id="' + esc(o.id) +
         '" data-no="' + esc(o.no_pesanan) + '">Batalkan</button>' +
-      '<button class="btn btn-utama" data-aksi="terima" data-id="' + esc(o.id) + '">' +
-        ikon('cash', 18) + ' Terima &amp; Bayar</button>' +
+      (lunas
+        ? '<button class="btn btn-utama" data-aksi="selesai" data-id="' + esc(o.id) +
+            '" data-no="' + esc(o.no_pesanan) + '">' +
+            ikon('check', 18) + ' Selesaikan</button>'
+        : '<button class="btn btn-utama" data-aksi="terima" data-id="' + esc(o.id) + '">' +
+            ikon('cash', 18) + ' Terima &amp; Bayar</button>') +
     '</div>';
   }
 

@@ -451,6 +451,8 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
 }
 .pk-bukti svg { flex: none; }
 .pk-bukti-teks { flex: 1; min-width: 0; }
+/* Sudah diperiksa: warnanya pindah dari "perlu ditindak" ke "beres". */
+.pk-bukti.selesai { background: var(--ok-bg); color: var(--ok-tx); }
 
 /* Bukti bayar sering difoto tegak dari HP, jadi tingginya dibatasi tinggi
    layar agar tombol putusannya tetap terlihat tanpa menggulir modal. */

@@ -9,7 +9,7 @@
    hanya untuk berkas tampilan (HTML, CSS, JS, font).
    ========================================================================== */
 
-var VERSI = 'alora-1.6.0';   // naikkan setiap rilis agar cache lama dibuang
+var VERSI = 'alora-1.6.1';   // naikkan setiap rilis agar cache lama dibuang
 
 var ASET = [
   './',

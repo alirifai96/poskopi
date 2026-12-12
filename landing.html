@@ -37,8 +37,12 @@
 
   .hero{padding:56px 0 64px;text-align:center}
   .hero h1{
-    font:700 clamp(30px,5.2vw,46px)/1.15 Fraunces,Georgia,serif;
-    margin:0 0 16px;letter-spacing:-.02em;
+    font:700 clamp(27px,4.4vw,42px)/1.18 Fraunces,Georgia,serif;
+    /* Judulnya panjang dan menyebut empat hal sekaligus, jadi lebarnya
+       dibatasi: dibiarkan selebar 1040px ia jadi satu baris panjang yang
+       berat dibaca, dan ukurannya sedikit diturunkan supaya di layar HP
+       tidak pecah jadi lima baris. */
+    max-width:860px;margin:0 auto 16px;letter-spacing:-.02em;
   }
   .hero p{max-width:600px;margin:0 auto 28px;font-size:clamp(16px,2.2vw,19px);opacity:.92}
   .cta{
@@ -47,7 +51,7 @@
     box-shadow:0 6px 20px rgba(0,0,0,.18);
   }
   .cta:hover{background:#f59d3f}
-  .hero small{display:block;margin-top:14px;font-size:13px;opacity:.75}
+  .hero small,.tutup small{display:block;margin-top:14px;font-size:13px;opacity:.75}
 
   section{padding:56px 0}
   h2{font:700 clamp(23px,3.4vw,30px)/1.2 Fraunces,Georgia,serif;margin:0 0 8px;text-align:center}
@@ -95,12 +99,12 @@
       <a class="masuk" href="index.html#/masuk">Masuk</a>
     </div>
     <div class="hero">
-      <h1>Kelola Pesanan, Kasir, Stok, dan Penjualan Usaha Anda dalam Sau Aplikasi</h1>
+      <h1>Kelola Pesanan, Kasir, Stok, dan Penjualan Usaha Anda dalam Satu Aplikasi</h1>
       <p>Untuk kedai, warung, kafe, dan gerai. Pelanggan memesan lewat tautan,
          kasir memproses antrean, stok berkurang sendiri, dan kartu promo
          berjalan otomatis. Semuanya dari satu layar.</p>
-      <a class="cta" href="index.html#/daftar">Coba ALORA Gratis Sekarang -></a>
-      <small>Tanpa kartu kredit · Tanpa kode OTP · Siap dipakai dalam satu menit</small>
+      <a class="cta" href="index.html#/daftar">Coba ALORA Gratis Sekarang &rarr;</a>
+      <small>Tanpa kartu kredit · Tanpa biaya pendaftaran</small>
     </div>
   </div>
 </header>
@@ -150,8 +154,9 @@
 <section class="tutup">
   <div class="bungkus">
     <h2>Siap Mengelola Usaha Lebih Praktis?</h2>
-    <p class="sub">Daftar Sekarang dan Nikmati Gratis 1 Bulan.</p>
-    <a class="cta" href="index.html#/daftar">Coba ALORA Gratis Sekarang</a>
+    <p class="sub">Daftar sekarang dan nikmati gratis 1 bulan — semua fitur, tanpa biaya.</p>
+    <a class="cta" href="index.html#/daftar">Coba ALORA Gratis Sekarang &rarr;</a>
+    <small>Tanpa kartu kredit · Tanpa biaya pendaftaran</small>
   </div>
 </section>
 

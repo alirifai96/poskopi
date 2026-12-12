@@ -58,9 +58,18 @@
   .sub{text-align:center;color:var(--kayu);margin:0 auto 36px;max-width:560px}
 
   .petak{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
-  .kartu{background:var(--putih);border:1px solid var(--pasir);border-radius:14px;padding:22px}
+  .kartu{background:var(--putih);border:1px solid var(--pasir);border-radius:14px;overflow:hidden;
+         display:flex;flex-direction:column}
+  .kartu-teks{padding:18px 22px 22px}
   .kartu h3{margin:0 0 6px;font-size:17px}
   .kartu p{margin:0;color:var(--kayu);font-size:15px}
+  /* Tangkapan layar aplikasi sungguhan, bukan ilustrasi. width/height
+     dicantumkan agar kartu tidak melompat saat gambar selesai dimuat, dan
+     loading="lazy" menahan unduhan sampai kartunya mendekati layar. */
+  .kartu .tangkapan{
+    display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:top center;
+    background:var(--oat);border-bottom:1px solid var(--pasir);
+  }
 
   .harga-wrap{background:var(--oat)}
   .harga{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;max-width:700px;margin:0 auto}
@@ -114,12 +123,12 @@
     <h2>Yang Anda dapat</h2>
     <p class="sub">Dirancang untuk usaha kecil yang dikerjakan sendiri atau berdua — apa pun yang Anda jual.</p>
     <div class="petak">
-      <div class="kartu"><h3>Pesanan online</h3><p>Bagikan satu tautan. Pelanggan memilih menu dari HP mereka sendiri, pesanannya langsung masuk antrean kasir.</p></div>
-      <div class="kartu"><h3>Kasir digital</h3><p>Antrean urut dari yang paling lama menunggu. Tunai, transfer, dan QRIS, dengan struk yang bisa dicetak atau dikirim.</p></div>
-      <div class="kartu"><h3>Kartu promo</h3><p>Beli sepuluh gratis satu, dihitung otomatis dari nomor HP pelanggan. Tanpa kartu kertas yang hilang.</p></div>
-      <div class="kartu"><h3>Stok</h3><p>Opsional dan dipilih per menu. Stok berkurang saat pesanan masuk, dan menu yang habis berhenti bisa dipesan.</p></div>
-      <div class="kartu"><h3>Laporan</h3><p>Omzet harian, menu terlaris, dan rekap transaksi. Siap dilihat kapan saja tanpa menghitung manual.</p></div>
-      <div class="kartu"><h3>Pengantaran</h3><p>Opsional. Alamat dan catatan pelanggan langsung terkirim ke WhatsApp kedai.</p></div>
+      <div class="kartu"><img class="tangkapan" src="layar-pesan.webp" width="660" height="495" loading="lazy" decoding="async" alt="Layar pemesanan pelanggan: daftar menu dua kolom dengan harga dan tombol tambah"><div class="kartu-teks"><h3>Pesanan online</h3><p>Bagikan satu tautan. Pelanggan memilih menu dari HP mereka sendiri, pesanannya langsung masuk antrean kasir.</p></div></div>
+      <div class="kartu"><img class="tangkapan" src="layar-antrean.webp" width="660" height="495" loading="lazy" decoding="async" alt="Layar kasir: empat pesanan menunggu, lengkap dengan rincian dan tombol terima"><div class="kartu-teks"><h3>Kasir digital</h3><p>Antrean urut dari yang paling lama menunggu. Tunai, transfer, dan QRIS, dengan struk yang bisa dicetak atau dikirim.</p></div></div>
+      <div class="kartu"><img class="tangkapan" src="layar-promo.webp" width="660" height="495" loading="lazy" decoding="async" alt="Kartu promo pelanggan: tujuh dari sepuluh cup terkumpul"><div class="kartu-teks"><h3>Kartu promo</h3><p>Beli sepuluh gratis satu, dihitung otomatis dari nomor HP pelanggan. Tanpa kartu kertas yang hilang.</p></div></div>
+      <div class="kartu"><img class="tangkapan" src="layar-stok.webp" width="660" height="495" loading="lazy" decoding="async" alt="Daftar menu pemilik dengan kolom stok dan status ketersediaan"><div class="kartu-teks"><h3>Stok</h3><p>Opsional dan dipilih per menu. Stok berkurang saat pesanan masuk, dan menu yang habis berhenti bisa dipesan.</p></div></div>
+      <div class="kartu"><img class="tangkapan" src="layar-laporan.webp" width="660" height="495" loading="lazy" decoding="async" alt="Laporan pemilik: total omzet, jumlah transaksi, dan rata-rata per transaksi"><div class="kartu-teks"><h3>Laporan</h3><p>Omzet harian, menu terlaris, dan rekap transaksi. Siap dilihat kapan saja tanpa menghitung manual.</p></div></div>
+      <div class="kartu"><img class="tangkapan" src="layar-antar.webp" width="660" height="495" loading="lazy" decoding="async" alt="Formulir pengantaran: pilihan diantar, alamat pengiriman, dan catatan"><div class="kartu-teks"><h3>Pengantaran</h3><p>Opsional. Alamat dan catatan pelanggan langsung terkirim ke WhatsApp kedai.</p></div></div>
     </div>
   </div>
 </section>

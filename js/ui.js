@@ -655,6 +655,21 @@ function setKertasStruk(mm) {
   try { localStorage.setItem(KUNCI_KERTAS, String(mm)); } catch (e) {}
 }
 
+/* Nota otomatis setelah transaksi: disimpan per PERANGKAT, bukan per kedai.
+   Satu kedai bisa punya tablet kasir yang tersambung printer dan HP pemilik
+   yang tidak — pengaturan di server akan memaksa keduanya sama. Bawaannya
+   menyala, karena itu perilaku yang sudah berjalan untuk pembayaran tunai. */
+var KUNCI_NOTA_OTOMATIS = 'nota_otomatis';
+
+function notaOtomatis() {
+  try { return localStorage.getItem(KUNCI_NOTA_OTOMATIS) !== '0'; }
+  catch (e) { return true; }
+}
+
+function setNotaOtomatis(nyala) {
+  try { localStorage.setItem(KUNCI_NOTA_OTOMATIS, nyala ? '1' : '0'); } catch (e) {}
+}
+
 /** Jumlah karakter per baris untuk kertas yang sedang dipilih. */
 function lebarStruk() { return kertasStruk().kolom; }
 
@@ -887,6 +902,52 @@ function cetakBluetooth(d) {
     }
     return urut;
   });
+}
+
+/* ---------- Jalur 1b: RawBT (printer Bluetooth klasik di Android) ----------
+
+   Web Bluetooth hanya menjangkau printer BLE/GATT. Printer termal murah yang
+   paling banyak dipakai di warung justru Bluetooth KLASIK (SPP), yang tidak
+   bisa disentuh peramban sama sekali — di perangkat begitu, tombol Cetak
+   Bluetooth tidak akan pernah menemukan printernya.
+
+   RawBT adalah aplikasi Android yang sudah terhubung ke printer itu lewat
+   Bluetooth sistem. Halaman web mengirim byte ESC/POS kepadanya lewat intent,
+   dan RawBT yang meneruskannya ke printer. Byte-nya dari penyusun yang sama
+   dengan jalur Bluetooth langsung, jadi hasil cetaknya identik.
+   -------------------------------------------------------------------------- */
+
+/** Perangkat Android? RawBT hanya ada di sana. */
+function adaRawBt() {
+  return /android/i.test(navigator.userAgent || '');
+}
+
+/** Base64 dari byte mentah, tanpa melewati konversi teks yang merusak byte. */
+function base64Bytes_(bytes) {
+  var biner = '';
+  for (var i = 0; i < bytes.length; i++) biner += String.fromCharCode(bytes[i]);
+  return btoa(biner);
+}
+
+/**
+ * Kirim struk ke aplikasi RawBT.
+ *
+ * Tidak ada cara memastikan RawBT terpasang: peramban tidak mengizinkan
+ * halaman menanyakan aplikasi apa yang ada di perangkat. Jadi hasilnya tidak
+ * ditunggu — pemanggil memberi tahu apa yang harus dilakukan kalau tidak
+ * ada yang terjadi, alih-alih berpura-pura tahu.
+ */
+function cetakRawBt(d) {
+  var bytes = bytesEscPos(barisStrukLengkap(d, lebarStruk())),
+      muatan = base64Bytes_(bytes);
+
+  // Bentuk intent: RawBT mendaftarkan dirinya pada skema ini. package=
+  // disertakan supaya Android membuka RawBT langsung, bukan menampilkan
+  // daftar pilihan aplikasi.
+  var intent = 'intent:base64,' + muatan +
+    '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+
+  window.location.href = intent;
 }
 
 /* ---------- Jalur 2: dialog cetak peramban ---------- */

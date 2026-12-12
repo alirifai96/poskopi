@@ -565,6 +565,85 @@ function prefetchPeran() {
 })();
 
 /* ==========================================================================
+   PASANG APLIKASI (Add to Home Screen)
+   --------------------------------------------------------------------------
+   Peramban hanya menawarkan pemasangan lewat menu yang terkubur, dan hampir
+   tidak ada yang menemukannya sendiri. beforeinstallprompt memberi halaman
+   kesempatan menawarkannya di tempat yang terlihat.
+
+   Tombolnya TIDAK pernah dibuat sendiri tanpa peristiwa itu: peramban yang
+   tidak mendukungnya (Safari/iOS) atau aplikasi yang sudah terpasang tidak
+   akan pernah memunculkannya, jadi tidak ada tombol yang menjanjikan sesuatu
+   lalu diam saat ditekan.
+   ========================================================================== */
+(function () {
+  var KUNCI_TOLAK = 'pasang_ditutup';
+  var tawaran = null;
+
+  function sudahTerpasang() {
+    try {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+             window.navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+
+  function pernahDitutup() {
+    try { return localStorage.getItem(KUNCI_TOLAK) === '1'; } catch (e) { return false; }
+  }
+
+  function buang() {
+    var el = document.getElementById('bar-pasang');
+    if (el) el.remove();
+  }
+
+  function tampilkan() {
+    if (!tawaran || sudahTerpasang() || pernahDitutup() || document.getElementById('bar-pasang')) return;
+
+    var bar = document.createElement('div');
+    bar.id = 'bar-pasang';
+    bar.className = 'bar-pasang';
+    bar.innerHTML =
+      // Versi bertile, bukan logo-tanda.png: mark putihnya tidak terlihat
+      // sama sekali di atas bar berlatar putih.
+      '<img src="favicon.png" width="30" height="30" alt="">' +
+      '<div class="bar-pasang-teks">' +
+        '<div class="tebal kecil">Pasang ALORA</div>' +
+        '<div class="kecil redup-tx">Buka dari layar beranda, tanpa peramban.</div>' +
+      '</div>' +
+      '<button class="btn btn-utama btn-kecil" data-pasang>Pasang</button>' +
+      '<button class="tutup-btn" data-tolak aria-label="Nanti saja">&times;</button>';
+    document.body.appendChild(bar);
+
+    bar.addEventListener('click', function (e) {
+      if (e.target.closest('[data-tolak]')) {
+        // Diingat supaya tidak ditawarkan lagi tiap kali aplikasi dibuka.
+        try { localStorage.setItem(KUNCI_TOLAK, '1'); } catch (x) {}
+        buang();
+        return;
+      }
+      if (!e.target.closest('[data-pasang]') || !tawaran) return;
+
+      buang();
+      tawaran.prompt();
+      tawaran.userChoice.then(function () { tawaran = null; });
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    // Dicegah supaya peramban tidak memunculkan tawarannya sendiri di tempat
+    // yang tidak bisa diatur; tawarannya disimpan untuk dipakai tombol ini.
+    e.preventDefault();
+    tawaran = e;
+    tampilkan();
+  });
+
+  window.addEventListener('appinstalled', function () {
+    tawaran = null;
+    buang();
+  });
+})();
+
+/* ==========================================================================
    SERVICE WORKER — aset statis disimpan agar kunjungan ulang terbuka seketika
    API Apps Script tidak pernah ikut di-cache (lihat sw.js).
    ========================================================================== */

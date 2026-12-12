@@ -997,3 +997,18 @@ table.tabel { width: 100%; border-collapse: collapse; font-size: 14px; }
   padding: 12px 14px; margin-bottom: 14px;
   background: var(--oat); border-radius: var(--r-tbl);
 }
+
+/* Tawaran pasang aplikasi. Menempel di bawah supaya tidak menutupi bilah
+   atas, dan di atas bilah keranjang pelanggan supaya tidak menghalangi
+   tombol kirim pesanan. */
+.bar-pasang {
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; max-width: 520px; margin: 0 auto;
+  background: var(--putih); border: 1px solid var(--sand);
+  border-radius: var(--r-kartu); box-shadow: var(--bayang-2);
+}
+.bar-pasang img { flex: none; border-radius: 6px; }
+.bar-pasang-teks { flex: 1; min-width: 0; }
+.bar-pasang .btn { flex: none; }
+.bar-pasang .tutup-btn { flex: none; }

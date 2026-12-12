@@ -229,10 +229,11 @@ Router.daftar('antrean', {
         'selesai': function (t) {
           var id = t.getAttribute('data-id'), no = t.getAttribute('data-no');
           t.disabled = true;
+          var oSel = d.pesanan.filter(function (x) { return x.id === id; })[0];
           T('kasir.terima', { pesanan_id: id })
-            .then(function () {
+            .then(function (r) {
               toast('Pesanan ' + (no || '') + ' selesai.', 'ok');
-              Router.muatUlang();
+              setelahPesananSelesai(r, id, oSel && oSel.nama);
             })
             .catch(function (er) {
               t.disabled = false;
@@ -355,12 +356,13 @@ function modalBukti(id, no) {
               if (pilih !== 'selesai') return null;
               return T('kasir.terima', { pesanan_id: id });
             })
-            .then(function () {
+            .then(function (r) {
               Modal.tutup();
               toast(pilih === 'selesai'
                 ? 'Pesanan ' + (no || '') + ' lunas dan selesai.'
                 : 'Pembayaran ' + (no || '') + ' disetujui.', 'ok');
-              Router.muatUlang();
+              if (pilih === 'selesai') setelahPesananSelesai(r, id, null);
+              else Router.muatUlang();
             })
             .catch(function (er) {
               t.disabled = false;
@@ -388,6 +390,32 @@ function modalBukti(id, no) {
       });
     }
   });
+}
+
+/**
+ * Apa yang terjadi setelah sebuah pesanan selesai dibayar.
+ *
+ * Dipusatkan di sini karena ada TIGA jalur yang menyelesaikan pesanan:
+ * pembayaran tunai di konter, tombol Selesaikan pada pesanan yang sudah
+ * lunas, dan Setujui & Selesaikan di dalam bukti bayar. Sebelumnya hanya
+ * jalur tunai yang menawarkan notanya, jadi kasir yang melayani pembayaran
+ * daring harus mencarinya sendiri di daftar pesanan selesai.
+ */
+function setelahPesananSelesai(r, pesananId, namaPelanggan) {
+  Router.muatUlang();
+
+  // Voucher baru didahulukan: itu kabar yang harus disampaikan ke pelanggan
+  // yang masih berdiri di depan kasir, dan notanya tetap bisa dibuka dari
+  // kartu pesanan.
+  if (r && r.voucher_baru > 0) {
+    setTimeout(function () {
+      modalVoucherBaru(namaPelanggan, r.voucher_baru, r.cup);
+    }, 400);
+    return;
+  }
+
+  if (!notaOtomatis()) return;      // dimatikan di perangkat ini
+  setTimeout(function () { modalStruk(pesananId); }, 300);
 }
 
 function kartuPesananKasir(o) {
@@ -728,16 +756,7 @@ function modalBayar(o, bayarInfo) {
             Modal.tutup();
             toast('Pesanan ' + r.no_pesanan + ' selesai' +
               (r.kembalian > 0 ? ' · Kembalian ' + rp(r.kembalian) : ''), 'ok');
-            Router.muatUlang();
-            if (r.voucher_baru > 0) {
-              setTimeout(function () {
-                modalVoucherBaru(o.nama, r.voucher_baru, r.cup);
-              }, 400);
-            } else {
-              // Struk ditawarkan langsung setelah pembayaran — saat itulah
-              // kasir membutuhkannya, bukan setelah menelusuri daftar.
-              setTimeout(function () { modalStruk(o.id); }, 300);
-            }
+            setelahPesananSelesai(r, o.id, o.nama);
           })
           .catch(function (er) {
             btn.disabled = false;
@@ -1445,7 +1464,10 @@ function modalStruk(pesananId) {
 function isiModalStruk(lap, d) {
   var o = d.pesanan,
       kertas = kertasStruk(),
-      bisaBt = adaBluetooth();
+      bisaBt = adaBluetooth(),
+      // RawBT hanya ada di Android, dan justru di sanalah printer Bluetooth
+      // klasik yang tidak terjangkau Web Bluetooth paling banyak dipakai.
+      bisaRawBt = adaRawBt();
 
   function gambarPratinjau() {
     var kotak = lap.querySelector('.struk-pratinjau');
@@ -1468,7 +1490,7 @@ function isiModalStruk(lap, d) {
       '</select></div>' +
     '<div class="struk-pratinjau' + (kertas.kolom === 48 ? ' kolom-48' : '') + '">' +
       '<pre>' + esc(barisStrukLengkap(d, kertas.kolom).join('\n')) + '</pre></div>' +
-    (bisaBt
+    (bisaBt || bisaRawBt
       ? ''
       : '<div class="bantuan mt8">' + ikon('info', 13) +
         ' Peramban ini tidak mendukung printer Bluetooth langsung. ' +
@@ -1476,17 +1498,40 @@ function isiModalStruk(lap, d) {
     '<div class="struk-aksi mt16">' +
       (bisaBt ? '<button class="btn btn-utama" id="st-bt">' + ikon('bluetooth', 18) +
         ' Cetak Bluetooth</button>' : '') +
+      (bisaRawBt ? '<button class="btn btn-' + (bisaBt ? 'kedua' : 'utama') + '" id="st-rawbt">' +
+        ikon('printer', 18) + ' Cetak via RawBT</button>' : '') +
       '<button class="btn btn-kedua" id="st-cetak">' + ikon('printer', 18) + ' Cetak</button>' +
       '<button class="btn btn-kedua" id="st-pdf">' + ikon('download', 18) + ' Simpan PDF</button>' +
       (o.no_hp ? '<button class="btn btn-kedua" id="st-wa">' + ikon('send', 18) +
         ' Kirim WhatsApp</button>' : '') +
       '<button class="btn btn-hantu" id="st-salin">' + ikon('copy', 18) + ' Salin</button>' +
-    '</div>';
+    '</div>' +
+    '<label class="rata gap8 mt16"><span class="sakelar"><input type="checkbox" id="st-auto"' +
+      (notaOtomatis() ? ' checked' : '') + '><span></span></span>' +
+      '<span class="kecil">Buka nota otomatis setiap transaksi selesai</span></label>';
 
   lap.querySelector('#st-kertas').addEventListener('change', function (e) {
     setKertasStruk(e.target.value);
     gambarPratinjau();
     toast('Kertas ' + PROFIL_KERTAS[e.target.value].label + ' dipakai di perangkat ini.', 'ok');
+  });
+
+  var bRawBt = lap.querySelector('#st-rawbt');
+  if (bRawBt) {
+    bRawBt.addEventListener('click', function () {
+      cetakRawBt(d);
+      /* Hasilnya tidak bisa ditunggu: halaman tidak diberi tahu apakah
+         RawBT terbuka atau tidak ada sama sekali. Jadi kasir yang diberi
+         tahu apa artinya kalau layarnya diam saja. */
+      toast('Dibuka di RawBT. Kalau tidak terjadi apa-apa, aplikasi RawBT belum terpasang.', 'ok');
+    });
+  }
+
+  lap.querySelector('#st-auto').addEventListener('change', function (e) {
+    setNotaOtomatis(e.target.checked);
+    toast(e.target.checked
+      ? 'Nota akan terbuka otomatis di perangkat ini.'
+      : 'Nota tidak lagi terbuka otomatis di perangkat ini.', 'ok');
   });
 
   lap.querySelector('#st-cetak').addEventListener('click', function () { cetakStruk(d); });

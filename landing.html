@@ -57,7 +57,26 @@
   h2{font:700 clamp(23px,3.4vw,30px)/1.2 Fraunces,Georgia,serif;margin:0 0 8px;text-align:center}
   .sub{text-align:center;color:var(--kayu);margin:0 auto 36px;max-width:560px}
 
-  .petak{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+  /* Tiga kolom di layar lebar, dua kolom di HP. Jumlahnya tetap, bukan
+     auto-fit: dengan auto-fit jumlah kolom ikut berubah mengikuti lebar
+     jendela, jadi ukuran gambar yang perlu disiapkan tidak bisa dipastikan. */
+  .petak{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+
+  /* Di bawah 768px jadi dua kolom. Kartunya menyempit ke sekitar 166px,
+     jadi jarak, bantalan, dan ukuran huruf ikut dikecilkan — dibiarkan
+     seperti di layar lebar, teksnya hanya kebagian sekitar 120px dan satu
+     paragraf pendek pecah jadi belasan baris. */
+  @media (max-width:767px){
+    .petak{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .kartu-teks{padding:11px 12px 13px}
+    /* 14px masih membuat judul dua kata muat satu baris pada kartu selebar
+       ~169px; 15px memecahnya jadi dua baris di hampir semua kartu. */
+    .kartu h3{font-size:14px;line-height:1.25;margin-bottom:4px}
+    /* Tidak diturunkan di bawah 13px: ini teks yang memang dibaca, bukan
+       keterangan kecil, dan di bawah itu mulai berat dibaca di HP. Yang
+       dirapatkan jaraknya antarbaris. */
+    .kartu p{font-size:13px;line-height:1.42}
+  }
   .kartu{background:var(--putih);border:1px solid var(--pasir);border-radius:14px;overflow:hidden;
          display:flex;flex-direction:column}
   .kartu-teks{padding:18px 22px 22px}
